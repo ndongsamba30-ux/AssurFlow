@@ -1,0 +1,6 @@
+{
+  "name": "AssurFlow",
+  "description": "Système de gestion pour cabinets et courtiers d'assurance en Afrique francophone : portefeuille clients, contrats, échéances, sinistres et documents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

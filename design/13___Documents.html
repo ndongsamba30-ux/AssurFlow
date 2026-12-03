@@ -1,0 +1,836 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documents — AssurFlow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b7b82ba5360540a7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0F2547',
+        'brand-teal': '#0D9488',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#0F2547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D7E2FF',
+        'light-on-primary-container': '#031B3D',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#E5EEFF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#75777F',
+        'light-outline-variant': '#C5C6CF',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B3C7F1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <div class="h-16 px-gutter-md flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="inline-flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-primary" data-design-text-token="title-lg">AssurFlow</span>
+          </a>
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low" aria-label="Fermer le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigation principale" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tableau de bord</span>
+          </a>
+          <a href="../liste-des-clients/ListeDesClients.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Clients</span>
+          </a>
+          <a href="../liste-des-contrats/ListeDesContrats.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Contrats</span>
+          </a>
+          <a href="../gestion-des-echeances/GestionDesEcheances.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_upcoming</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Échéances</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18</span>
+          </a>
+          <a href="../liste-des-sinistres/ListeDesSinistres.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">report_problem</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sinistres</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">11</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Documents</span>
+          </a>
+          <a href="../rapports-et-statistiques/RapportsEtStatistiques.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Rapports</span>
+          </a>
+          <a href="../parametres/Parametres.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Paramètres</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+          <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Teranga Assurances</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Dakar Plateau · 3 collaborateurs</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 max-w-md">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low" aria-label="Ouvrir le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Recherche globale</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Rechercher un client, contrat ou document..." class="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">business</span>
+            Cabinet Teranga Assurances
+          </span>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Aide" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">help</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications (3 non lues)" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">MD</span>
+            <span class="hidden sm:flex flex-col items-start text-left">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Moussa Diallo</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Courtier</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-md py-gutter-lg lg:px-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Toast Feedback -->
+        <div id="doc-toast" role="status" class="hidden items-center justify-between gap-gutter-md p-gutter-md rounded-md border border-success bg-success-container text-on-success-container">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+            <span id="doc-toast-text" class="font-label text-label-lg" data-design-text-token="label-lg">Action effectuée.</span>
+          </div>
+          <button type="button" onclick="hideToast()" aria-label="Fermer la notification" class="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-on-success-container/10">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Header -->
+        <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Documents</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+              Retrouvez et organisez facilement tous les documents de votre cabinet.
+            </p>
+          </div>
+
+          <button type="button" onclick="openAddModal()" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-brand-navy/90 self-start sm:self-auto">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Ajouter un document</span>
+          </button>
+        </section>
+
+        <!-- 4 KPI Cards -->
+        <section aria-label="Indicateurs des documents" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Nombre total de documents</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">folder_copy</span>
+            </div>
+            <p class="font-headline text-display-md-mobile text-light-on-surface tabular-nums" data-design-text-token="display-md-mobile">128</p>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Documents clients</span>
+              <span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">badge</span>
+            </div>
+            <p class="font-headline text-display-md-mobile text-light-secondary tabular-nums" data-design-text-token="display-md-mobile">46</p>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Documents contrats</span>
+              <span class="material-symbols-outlined text-[20px] text-info" aria-hidden="true">description</span>
+            </div>
+            <p class="font-headline text-display-md-mobile text-info tabular-nums" data-design-text-token="display-md-mobile">54</p>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Documents sinistres</span>
+              <span class="material-symbols-outlined text-[20px] text-warning" aria-hidden="true">report_problem</span>
+            </div>
+            <p class="font-headline text-display-md-mobile text-warning tabular-nums" data-design-text-token="display-md-mobile">28</p>
+          </article>
+        </section>
+
+        <!-- Search & Filters -->
+        <section aria-label="Filtres des documents" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm">
+          <label class="relative flex items-center">
+            <span class="sr-only">Rechercher par nom de document</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input id="doc-search" type="search" placeholder="Nom du document..." oninput="filterDocs()" class="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+          <select id="doc-category" onchange="filterDocs()" aria-label="Catégorie" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface">
+            <option value="all">Toutes catégories</option>
+            <option value="Documents clients">Documents clients</option>
+            <option value="Contrats">Contrats</option>
+            <option value="Attestations">Attestations</option>
+            <option value="Constats">Constats</option>
+            <option value="Factures">Factures</option>
+            <option value="Photos">Photos</option>
+            <option value="Documents de sinistres">Documents de sinistres</option>
+            <option value="Autres">Autres</option>
+          </select>
+          <select id="doc-client" onchange="filterDocs()" aria-label="Client associé" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface">
+            <option value="all">Tous les clients</option>
+            <option value="Cheikh Tidiane Mbaye">Cheikh Tidiane Mbaye</option>
+            <option value="Clinique Les Almadies">Clinique Les Almadies</option>
+            <option value="Aminata Ndiaye">Aminata Ndiaye</option>
+            <option value="Société Atlantique Logistique">Société Atlantique Logistique</option>
+            <option value="Ibrahima Fall">Ibrahima Fall</option>
+            <option value="Fatou Sow">Fatou Sow</option>
+          </select>
+          <select id="doc-date" onchange="filterDocs()" aria-label="Date d&#39;ajout" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface">
+            <option value="all">Toutes les dates</option>
+            <option value="7d">7 derniers jours</option>
+            <option value="month">Ce mois</option>
+            <option value="year">Cette année</option>
+          </select>
+          <select id="doc-type" onchange="filterDocs()" aria-label="Type de fichier" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface">
+            <option value="all">Tous types de fichiers</option>
+            <option value="PDF">PDF</option>
+            <option value="JPG">JPG / PNG</option>
+            <option value="DOCX">DOCX</option>
+          </select>
+        </section>
+
+        <!-- Documents Table -->
+        <section aria-label="Tableau des documents" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="overflow-x-auto">
+            <table class="w-full min-w-[1440px] text-left border-collapse">
+              <thead>
+                <tr class="bg-light-surface border-b border-light-outline-variant">
+                  <th scope="col" class="px-gutter-md lg:px-gutter-lg py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Nom du document</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Catégorie</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Client associé</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Contrat ou sinistre associé</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Type</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Date d&#39;ajout</th>
+                  <th scope="col" class="px-gutter-md lg:px-gutter-lg py-3 text-right font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doc-tbody" class="divide-y divide-light-outline-variant">
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="carte grise toyota hilux" data-category="Documents clients" data-client="Cheikh Tidiane Mbaye" data-type="PDF" data-date="7d">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">picture_as_pdf</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Carte grise — Toyota Hilux DK-4829-AB</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">Documents clients</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Cheikh Tidiane Mbaye</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">AXA-AUTO-2026-009</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">PDF</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">01/12/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Carte grise — Toyota Hilux DK-4829-AB&#39;, &#39;Documents clients&#39;, &#39;Cheikh Tidiane Mbaye&#39;, &#39;AXA-AUTO-2026-009&#39;, &#39;PDF · 1,2 Mo&#39;, &#39;01/12/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Carte grise — Toyota Hilux.pdf&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Carte grise — Toyota Hilux DK-4829-AB&#39;, &#39;Documents clients&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Carte grise — Toyota Hilux DK-4829-AB&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="attestation assurance auto 2026" data-category="Attestations" data-client="Aminata Ndiaye" data-type="PDF" data-date="7d">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">picture_as_pdf</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Attestation d&#39;assurance Auto 2026</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">Attestations</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Aminata Ndiaye</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">NSIA-AUTO-2026-014</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">PDF</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">29/11/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Attestation d\&#39;assurance Auto 2026&#39;, &#39;Attestations&#39;, &#39;Aminata Ndiaye&#39;, &#39;NSIA-AUTO-2026-014&#39;, &#39;PDF · 420 Ko&#39;, &#39;29/11/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Attestation Auto 2026.pdf&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Attestation d\&#39;assurance Auto 2026&#39;, &#39;Attestations&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Attestation d\&#39;assurance Auto 2026&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="contrat automobile tous risques" data-category="Contrats" data-client="Société Atlantique Logistique" data-type="PDF" data-date="month">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">picture_as_pdf</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Contrat automobile Flotte Tous Risques</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-md" data-design-text-token="label-md">Contrats</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Société Atlantique Logistique</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">SUNU-AUTO-2026-032</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">PDF</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">25/11/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Contrat automobile Flotte Tous Risques&#39;, &#39;Contrats&#39;, &#39;Société Atlantique Logistique&#39;, &#39;SUNU-AUTO-2026-032&#39;, &#39;PDF · 2,8 Mo&#39;, &#39;25/11/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Contrat Flotte.pdf&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Contrat automobile Flotte Tous Risques&#39;, &#39;Contrats&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Contrat automobile Flotte Tous Risques&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="constat amiable corniche ouest" data-category="Constats" data-client="Cheikh Tidiane Mbaye" data-type="PDF" data-date="7d">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">picture_as_pdf</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Constat amiable — Corniche Ouest</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-md" data-design-text-token="label-md">Constats</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Cheikh Tidiane Mbaye</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">SIN-2026-041</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">PDF</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">01/12/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Constat amiable — Corniche Ouest&#39;, &#39;Constats&#39;, &#39;Cheikh Tidiane Mbaye&#39;, &#39;SIN-2026-041&#39;, &#39;PDF · 1,6 Mo&#39;, &#39;01/12/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Constat amiable.pdf&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Constat amiable — Corniche Ouest&#39;, &#39;Constats&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Constat amiable — Corniche Ouest&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="facture de reparation garage plateau" data-category="Factures" data-client="Ibrahima Fall" data-type="PDF" data-date="month">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">picture_as_pdf</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Facture de réparation — Garage Plateau</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-md" data-design-text-token="label-md">Factures</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Ibrahima Fall</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">SIN-2026-036</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">PDF</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">22/11/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Facture de réparation — Garage Plateau&#39;, &#39;Factures&#39;, &#39;Ibrahima Fall&#39;, &#39;SIN-2026-036&#39;, &#39;PDF · 680 Ko&#39;, &#39;22/11/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Facture Garage Plateau.pdf&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Facture de réparation — Garage Plateau&#39;, &#39;Factures&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Facture de réparation — Garage Plateau&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="photographies sinistre degat des eaux" data-category="Photos" data-client="Clinique Les Almadies" data-type="JPG" data-date="7d">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">image</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Photographies sinistre — Dégât des eaux</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Photos</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Clinique Les Almadies</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">SIN-2026-039</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">JPG</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">28/11/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Photographies sinistre — Dégât des eaux&#39;, &#39;Photos&#39;, &#39;Clinique Les Almadies&#39;, &#39;SIN-2026-039&#39;, &#39;JPG · 3,4 Mo&#39;, &#39;28/11/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Photos_SIN-2026-039.jpg&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Photographies sinistre — Dégât des eaux&#39;, &#39;Photos&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Photographies sinistre — Dégât des eaux&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="piece identite cni fatou sow" data-category="Documents clients" data-client="Fatou Sow" data-type="PDF" data-date="month">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">picture_as_pdf</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Pièce d&#39;identité CNI — Fatou Sow</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">Documents clients</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Fatou Sow</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">ALL-SAN-2026-018</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">PDF</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">18/11/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Pièce d\&#39;identité CNI — Fatou Sow&#39;, &#39;Documents clients&#39;, &#39;Fatou Sow&#39;, &#39;ALL-SAN-2026-018&#39;, &#39;PDF · 510 Ko&#39;, &#39;18/11/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : CNI_Fatou_Sow.pdf&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Pièce d\&#39;identité CNI — Fatou Sow&#39;, &#39;Documents clients&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Pièce d\&#39;identité CNI — Fatou Sow&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="doc-row hover:bg-light-surface-container-low" data-name="rapport expertise sinistre incendie" data-category="Documents de sinistres" data-client="Société Atlantique Logistique" data-type="DOCX" data-date="year">
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-info" aria-hidden="true">article</span>
+                      <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Rapport d&#39;expertise sinistre incendie</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md" data-design-text-token="label-md">Documents de sinistres</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Société Atlantique Logistique</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">SIN-2026-031</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2 py-0.5 rounded bg-light-surface-variant text-light-on-surface font-mono text-mono-md" data-design-text-token="mono-md">DOCX</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">14/11/2026</td>
+                  <td class="px-gutter-md lg:px-gutter-lg py-3.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-gutter-xs">
+                      <button type="button" onclick="openPreview(&#39;Rapport d\&#39;expertise sinistre incendie&#39;, &#39;Documents de sinistres&#39;, &#39;Société Atlantique Logistique&#39;, &#39;SIN-2026-031&#39;, &#39;DOCX · 940 Ko&#39;, &#39;14/11/2026&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Consulter</span></button>
+                      <button type="button" onclick="showToast(&#39;Téléchargement simulé : Rapport_expertise.docx&#39;)" aria-label="Télécharger" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>
+                      <button type="button" onclick="openEditModal(&#39;Rapport d\&#39;expertise sinistre incendie&#39;, &#39;Documents de sinistres&#39;)" aria-label="Modifier les informations" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span></button>
+                      <button type="button" onclick="openDeleteModal(&#39;Rapport d\&#39;expertise sinistre incendie&#39;)" aria-label="Supprimer le document" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="doc-empty" class="hidden p-gutter-xl text-center flex-col items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low text-light-on-surface-variant">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">folder_off</span>
+            </span>
+            <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Aucun document trouvé</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant max-w-md" data-design-text-token="body-md">
+              Aucun document ne correspond aux critères sélectionnés. Modifiez vos filtres ou ajoutez un nouveau document.
+            </p>
+            <button type="button" onclick="resetDocFilters()" class="mt-2 px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Réinitialiser les filtres</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Ajouter / Modifier un document -->
+  <div id="doc-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <h2 id="form-modal-title" class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Ajouter un document</h2>
+        <button type="button" onclick="closeAddModal()" aria-label="Fermer" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="submitDocForm(event)" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div id="form-error" class="hidden p-3 rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm" data-design-text-token="body-sm">
+          Veuillez renseigner le nom du document et sélectionner une catégorie.
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="input-doc-name" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nom du document *</label>
+          <input id="input-doc-name" type="text" placeholder="Ex : Carte grise — Renault Kangoo" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1.5">
+            <label for="input-doc-cat" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Catégorie *</label>
+            <select id="input-doc-cat" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+              <option value="Documents clients">Documents clients</option>
+              <option value="Contrats">Contrats</option>
+              <option value="Attestations">Attestations</option>
+              <option value="Constats">Constats</option>
+              <option value="Factures">Factures</option>
+              <option value="Photos">Photos</option>
+              <option value="Documents de sinistres">Documents de sinistres</option>
+              <option value="Autres">Autres</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="input-doc-client" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Client associé *</label>
+            <select id="input-doc-client" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+              <option>Cheikh Tidiane Mbaye</option>
+              <option>Clinique Les Almadies</option>
+              <option>Aminata Ndiaye</option>
+              <option>Société Atlantique Logistique</option>
+              <option>Ibrahima Fall</option>
+              <option>Fatou Sow</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1.5">
+            <label for="input-doc-contract" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Contrat associé (facultatif)</label>
+            <select id="input-doc-contract" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+              <option value>Aucun contrat</option>
+              <option>AXA-AUTO-2026-009</option>
+              <option>NSIA-AUTO-2026-014</option>
+              <option>SUNU-AUTO-2026-032</option>
+              <option>ALL-SAN-2026-018</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="input-doc-claim" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Sinistre associé (facultatif)</label>
+            <select id="input-doc-claim" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+              <option value>Aucun sinistre</option>
+              <option>SIN-2026-041</option>
+              <option>SIN-2026-039</option>
+              <option>SIN-2026-036</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Fichier à importer</span>
+          <label class="flex flex-col items-center justify-center gap-1 p-4 border border-dashed border-light-outline rounded bg-light-surface hover:bg-light-surface-container-low cursor-pointer text-center">
+            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">upload_file</span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Sélectionner un fichier PDF, JPG, PNG ou DOCX</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Simulation locale uniquement (aucun envoi vers un serveur connecté)</span>
+            <input type="file" class="sr-only">
+          </label>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="input-doc-desc" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Description (facultative)</label>
+          <textarea id="input-doc-desc" rows="2" placeholder="Précisions utiles pour le cabinet..." class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Annuler</span>
+          </button>
+          <button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Prévisualisation du document -->
+  <div id="doc-preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="w-full max-w-2xl bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-md">
+        <div>
+          <h2 id="preview-title" class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Aperçu du document</h2>
+          <p id="preview-meta" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Métadonnées</p>
+        </div>
+        <button type="button" onclick="closePreview()" aria-label="Fermer l&#39;aperçu" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-gutter-lg bg-light-surface flex flex-col gap-gutter-md">
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-sm min-h-[260px]">
+          <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-surface-container-low text-light-primary">
+            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">description</span>
+          </span>
+          <p id="preview-doc-name" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Document</p>
+          <p class="font-body text-body-md text-light-on-surface-variant max-w-md" data-design-text-token="body-md">
+            Prévisualisation fictive à des fins de démonstration. Les documents ne sont pas hébergés sur un serveur distant.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm text-left bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md">
+          <div>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Client associé</span>
+            <p id="preview-client" class="font-title text-title-sm text-light-on-surface mt-0.5" data-design-text-token="title-sm">—</p>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Référence liée</span>
+            <p id="preview-ref" class="font-mono text-mono-md text-light-on-surface mt-0.5" data-design-text-token="mono-md">—</p>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Ajouté le</span>
+            <p id="preview-date" class="font-body text-body-md text-light-on-surface tabular-nums mt-0.5" data-design-text-token="body-md">—</p>
+          </div>
+        </div>
+      </div>
+      <div class="px-gutter-lg py-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+        <button type="button" onclick="closePreview()" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Fermer</span>
+        </button>
+        <button type="button" onclick="closePreview(); showToast(&#39;Téléchargement simulé lancé.&#39;)" class="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Télécharger</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmation de suppression -->
+  <div id="doc-delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start gap-3">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-error-container text-light-on-error-container shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete_forever</span>
+        </span>
+        <div>
+          <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Supprimer ce document ?</h2>
+          <p id="delete-doc-name" class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">Cette action retirera le document de la liste.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-gutter-sm pt-2">
+        <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Annuler</span>
+        </button>
+        <button type="button" onclick="confirmDelete()" class="px-4 py-2 rounded bg-light-error text-light-on-error hover:bg-light-error/90 font-label text-label-lg">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Supprimer</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+    }
+
+    function filterDocs() {
+      var q = document.getElementById('doc-search').value.trim().toLowerCase();
+      var cat = document.getElementById('doc-category').value;
+      var client = document.getElementById('doc-client').value;
+      var date = document.getElementById('doc-date').value;
+      var type = document.getElementById('doc-type').value;
+      var rows = document.querySelectorAll('.doc-row');
+      var visible = 0;
+
+      rows.forEach(function (row) {
+        var ok = (!q || row.dataset.name.indexOf(q) !== -1)
+          && (cat === 'all' || row.dataset.category === cat)
+          && (client === 'all' || row.dataset.client === client)
+          && (date === 'all' || row.dataset.date === date)
+          && (type === 'all' || row.dataset.type === type);
+        row.classList.toggle('hidden', !ok);
+        if (ok) visible++;
+      });
+
+      var empty = document.getElementById('doc-empty');
+      empty.classList.toggle('hidden', visible > 0);
+      empty.classList.toggle('flex', visible === 0);
+    }
+
+    function resetDocFilters() {
+      document.getElementById('doc-search').value = '';
+      document.getElementById('doc-category').value = 'all';
+      document.getElementById('doc-client').value = 'all';
+      document.getElementById('doc-date').value = 'all';
+      document.getElementById('doc-type').value = 'all';
+      filterDocs();
+    }
+
+    function openAddModal() {
+      document.getElementById('form-modal-title').textContent = 'Ajouter un document';
+      document.getElementById('input-doc-name').value = '';
+      document.getElementById('form-error').classList.add('hidden');
+      var m = document.getElementById('doc-form-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openEditModal(name, cat) {
+      document.getElementById('form-modal-title').textContent = 'Modifier les informations';
+      document.getElementById('input-doc-name').value = name;
+      document.getElementById('input-doc-cat').value = cat;
+      document.getElementById('form-error').classList.add('hidden');
+      var m = document.getElementById('doc-form-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      var m = document.getElementById('doc-form-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitDocForm(e) {
+      e.preventDefault();
+      var name = document.getElementById('input-doc-name').value.trim();
+      if (!name) {
+        document.getElementById('form-error').classList.remove('hidden');
+        return;
+      }
+      closeAddModal();
+      showToast('Document « ' + name + ' » enregistré (simulation locale).');
+    }
+
+    function openPreview(name, cat, client, ref, meta, date) {
+      document.getElementById('preview-title').textContent = name;
+      document.getElementById('preview-doc-name').textContent = name;
+      document.getElementById('preview-meta').textContent = cat + ' · ' + meta;
+      document.getElementById('preview-client').textContent = client;
+      document.getElementById('preview-ref').textContent = ref;
+      document.getElementById('preview-date').textContent = date;
+      var m = document.getElementById('doc-preview-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closePreview() {
+      var m = document.getElementById('doc-preview-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openDeleteModal(name) {
+      document.getElementById('delete-doc-name').textContent = 'Voulez-vous vraiment supprimer « ' + name + ' » ?';
+      var m = document.getElementById('doc-delete-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      var m = document.getElementById('doc-delete-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmDelete() {
+      closeDeleteModal();
+      showToast('Document supprimé de la vue (simulation).');
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById('doc-toast');
+      document.getElementById('doc-toast-text').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+    }
+
+    function hideToast() {
+      var t = document.getElementById('doc-toast');
+      t.classList.add('hidden');
+      t.classList.remove('flex');
+    }
+  </script>
+
+
+</body></html>

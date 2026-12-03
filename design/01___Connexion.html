@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — AssurFlow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b7b82ba5360540a7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0F2547',
+        'brand-teal': '#0D9488',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#0F2547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D7E2FF',
+        'light-on-primary-container': '#031B3D',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#E5EEFF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#75777F',
+        'light-outline-variant': '#C5C6CF',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B3C7F1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between px-gutter-md py-gutter-xl sm:px-gutter-lg">
+
+    <!-- Top Brand Header -->
+    <header class="w-full max-w-5xl mx-auto flex items-center justify-between">
+      <a href="#" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+            <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span class="font-headline text-headline-md text-light-primary" data-design-text-token="headline-md">AssurFlow</span>
+      </a>
+      <span class="hidden sm:inline-flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+        <span class="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">verified_user</span>
+        Espace sécurisé · Dakar, Sénégal
+      </span>
+    </header>
+
+    <!-- Centered Auth Card -->
+    <main class="w-full max-w-[440px] mx-auto my-gutter-xl">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs text-center">
+          <div class="mx-auto inline-flex items-center justify-center w-12 h-12 rounded-md bg-light-surface-container-low text-light-primary mb-2">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+              <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+            Bienvenue sur AssurFlow
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Gérez votre activité d&#39;assurance en toute simplicité
+          </p>
+        </div>
+
+        <form id="login-form" class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); window.location.href=&#39;../tableau-de-bord/TableauDeBord.html&#39;;">
+          <!-- Email Field -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse e-mail</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+              <input type="email" required autocomplete="email" inputmode="email" placeholder="moussa.diallo@teranga-assur.sn" value="moussa.diallo@teranga-assur.sn" class="w-full pl-10 pr-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change">
+            </div>
+          </label>
+
+          <!-- Password Field -->
+          <div data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="password-input" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Mot de passe</label>
+              <a href="#" class="font-label text-label-md text-light-secondary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary rounded" data-design-text-token="label-md">
+                Mot de passe oublié ?
+              </a>
+            </div>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="password-input" type="password" required autocomplete="current-password" placeholder="••••••••••••" value="Teranga2026!" class="w-full pl-10 pr-10 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change">
+              <button type="button" id="toggle-password" aria-label="Afficher le mot de passe" class="absolute right-2.5 inline-flex items-center justify-center w-8 h-8 rounded text-light-outline hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" onclick="var inp=document.getElementById(&#39;password-input&#39;); var ic=this.querySelector(&#39;span&#39;); if(inp.type===&#39;password&#39;){inp.type=&#39;text&#39;; ic.textContent=&#39;visibility_off&#39;;}else{inp.type=&#39;password&#39;; ic.textContent=&#39;visibility&#39;;}">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full mt-2 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Se connecter</span>
+          </button>
+        </form>
+
+        <div class="pt-gutter-md border-t border-light-outline-variant text-center">
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            Nouveau cabinet ou courtier ?
+            <a href="#" class="font-label text-label-lg text-light-primary hover:underline ml-1" data-design-text-token="label-lg">
+              Créer un compte
+            </a>
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <!-- Footer Slogan -->
+    <footer class="w-full max-w-5xl mx-auto text-center">
+      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+        AssurFlow — Le système de gestion intelligent des courtiers et agences d&#39;assurance en Afrique francophone.
+      </p>
+    </footer>
+
+  </div>
+
+
+</body></html>

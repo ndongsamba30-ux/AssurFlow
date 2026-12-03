@@ -1,0 +1,685 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paramètres — AssurFlow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b7b82ba5360540a7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0F2547',
+        'brand-teal': '#0D9488',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#0F2547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D7E2FF',
+        'light-on-primary-container': '#031B3D',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#E5EEFF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#75777F',
+        'light-outline-variant': '#C5C6CF',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B3C7F1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <div class="h-16 px-gutter-md flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="inline-flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-primary" data-design-text-token="title-lg">AssurFlow</span>
+          </a>
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low" aria-label="Fermer le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigation principale" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tableau de bord</span>
+          </a>
+          <a href="../liste-des-clients/ListeDesClients.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Clients</span>
+          </a>
+          <a href="../liste-des-contrats/ListeDesContrats.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Contrats</span>
+          </a>
+          <a href="../gestion-des-echeances/GestionDesEcheances.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_upcoming</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Échéances</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18</span>
+          </a>
+          <a href="../liste-des-sinistres/ListeDesSinistres.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">report_problem</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sinistres</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">11</span>
+          </a>
+          <a href="../documents/Documents.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Documents</span>
+          </a>
+          <a href="../rapports-et-statistiques/RapportsEtStatistiques.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Rapports</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Paramètres</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+          <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Teranga Assurances</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Dakar Plateau · 3 collaborateurs</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 max-w-md">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low" aria-label="Ouvrir le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Recherche globale</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Rechercher un client, contrat ou sinistre..." class="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">business</span>
+            Cabinet Teranga Assurances
+          </span>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Aide" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">help</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications (3 non lues)" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">MD</span>
+            <span class="hidden sm:flex flex-col items-start text-left">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Moussa Diallo</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Courtier</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-md py-gutter-lg lg:px-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Toast Feedback -->
+        <div id="settings-toast" role="status" class="hidden items-center justify-between gap-gutter-md p-gutter-md rounded-md border border-success bg-success-container text-on-success-container">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+            <span id="settings-toast-text" class="font-label text-label-lg" data-design-text-token="label-lg">Modifications enregistrées.</span>
+          </div>
+          <button type="button" onclick="hideSettingsToast()" aria-label="Fermer" class="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-on-success-container/10">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Header -->
+        <section>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Paramètres</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+            Configurez votre profil, les informations de votre cabinet et vos préférences AssurFlow.
+          </p>
+        </section>
+
+        <!-- Settings Tabs -->
+        <nav aria-label="Sections des paramètres" class="flex items-center gap-gutter-xs overflow-x-auto border-b border-light-outline-variant pb-px">
+          <button type="button" data-tab="profil" onclick="switchTab(&#39;profil&#39;)" class="tab-btn px-4 py-2.5 border-b-2 border-light-primary text-light-primary font-label text-label-lg whitespace-nowrap">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Profil utilisateur</span>
+          </button>
+          <button type="button" data-tab="cabinet" onclick="switchTab(&#39;cabinet&#39;)" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Informations du cabinet</span>
+          </button>
+          <button type="button" data-tab="preferences" onclick="switchTab(&#39;preferences&#39;)" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Préférences générales</span>
+          </button>
+          <button type="button" data-tab="collaborateurs" onclick="switchTab(&#39;collaborateurs&#39;)" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Utilisateurs et collaborateurs</span>
+          </button>
+          <button type="button" data-tab="notifications" onclick="switchTab(&#39;notifications&#39;)" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Notifications</span>
+          </button>
+          <button type="button" data-tab="securite" onclick="switchTab(&#39;securite&#39;)" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sécurité</span>
+          </button>
+        </nav>
+
+        <!-- Section 1: Profil utilisateur -->
+        <section id="panel-profil" class="tab-panel bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg max-w-3xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-light-primary text-light-on-primary font-headline text-headline-md shrink-0" data-design-text-token="headline-md">MD</span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Photo ou avatar</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Formats acceptés : JPG ou PNG (simulation locale).</p>
+              <button type="button" onclick="showSettingsToast(&#39;Sélection d\&#39;avatar simulée.&#39;)" class="mt-1 self-start px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+                <span class="font-label text-label-md" data-design-text-token="label-md">Changer l&#39;avatar</span>
+              </button>
+            </div>
+          </div>
+
+          <form onsubmit="saveSection(event, &#39;Profil utilisateur mis à jour.&#39;)" class="flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="prof-first" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Prénom</label>
+                <input id="prof-first" type="text" value="Moussa" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="prof-last" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nom</label>
+                <input id="prof-last" type="text" value="Diallo" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="prof-email" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse e-mail</label>
+                <input id="prof-email" type="email" value="m.diallo@teranga-assurances.sn" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="prof-phone" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Téléphone</label>
+                <input id="prof-phone" type="tel" value="+221 77 458 12 90" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+            </div>
+            <div class="flex justify-end pt-2 border-t border-light-outline-variant">
+              <button type="submit" class="px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer les modifications</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Section 2: Informations du cabinet -->
+        <section id="panel-cabinet" class="tab-panel hidden bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg max-w-3xl flex-col gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <span class="inline-flex items-center justify-center w-16 h-16 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary shrink-0">
+              <span class="material-symbols-outlined text-[28px]" aria-hidden="true">business</span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Logo du cabinet</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Affiché sur l&#39;en-tête et les exports du cabinet.</p>
+              <button type="button" onclick="showSettingsToast(&#39;Importation de logo simulée.&#39;)" class="mt-1 self-start px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+                <span class="font-label text-label-md" data-design-text-token="label-md">Importer un logo</span>
+              </button>
+            </div>
+          </div>
+
+          <form onsubmit="saveSection(event, &#39;Informations du cabinet enregistrées.&#39;)" class="flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5 sm:col-span-2">
+                <label for="cab-name" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nom du cabinet</label>
+                <input id="cab-name" type="text" value="Cabinet Teranga Assurances" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="cab-addr" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse</label>
+                <input id="cab-addr" type="text" value="42 Avenue Léopold Sédar Senghor, Plateau" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="cab-city" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Ville</label>
+                <input id="cab-city" type="text" value="Dakar" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="cab-phone" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Téléphone</label>
+                <input id="cab-phone" type="tel" value="+221 33 821 44 10" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="cab-email" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse e-mail</label>
+                <input id="cab-email" type="email" value="contact@teranga-assurances.sn" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+            </div>
+            <div class="flex justify-end pt-2 border-t border-light-outline-variant">
+              <button type="submit" class="px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer les modifications</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Section 3: Préférences générales -->
+        <section id="panel-preferences" class="tab-panel hidden bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg max-w-3xl flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Préférences régionales et d&#39;affichage</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Paramètres adaptés au contexte sénégalais.</p>
+          </div>
+          <form onsubmit="saveSection(event, &#39;Préférences générales enregistrées.&#39;)" class="flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="pref-lang" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Langue de l&#39;interface</label>
+                <select id="pref-lang" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+                  <option selected>Français</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="pref-date" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Format de date</label>
+                <select id="pref-date" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+                  <option selected>JJ/MM/AAAA (ex. 02/12/2026)</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="pref-currency" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Devise</label>
+                <select id="pref-currency" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+                  <option selected>FCFA (Franc CFA — BCEAO)</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="pref-density" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Préférences d&#39;affichage</label>
+                <select id="pref-density" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+                  <option selected>Confortable (espacement standard)</option>
+                  <option>Compact (tableaux denses)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end pt-2 border-t border-light-outline-variant">
+              <button type="submit" class="px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer les préférences</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Section 4: Utilisateurs et collaborateurs -->
+        <section id="panel-collaborateurs" class="tab-panel hidden flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Utilisateurs et collaborateurs</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Gérez les accès et les rôles de votre équipe au sein du cabinet.</p>
+            </div>
+            <button type="button" onclick="openUserModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-md self-start sm:self-auto">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Ajouter un utilisateur</span>
+            </button>
+          </div>
+
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[780px] text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface border-b border-light-outline-variant">
+                    <th scope="col" class="px-gutter-lg py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Nom</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Adresse e-mail</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Rôle</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Statut</th>
+                    <th scope="col" class="px-gutter-lg py-3 text-right font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant">
+                  <tr class="hover:bg-light-surface-container-low">
+                    <td class="px-gutter-lg py-3.5 font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Moussa Diallo</td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">m.diallo@teranga-assurances.sn</td>
+                    <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md" data-design-text-token="label-md">Administrateur</span></td>
+                    <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">Actif</span></td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <button type="button" onclick="showSettingsToast(&#39;Modification du rôle de Moussa Diallo (simulation).&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Modifier le rôle</span></button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-light-surface-container-low">
+                    <td class="px-gutter-lg py-3.5 font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Aïssatou Bâ</td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">a.ba@teranga-assurances.sn</td>
+                    <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Responsable</span></td>
+                    <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">Actif</span></td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="showSettingsToast(&#39;Modification du rôle d\&#39;Aïssatou Bâ (simulation).&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Modifier le rôle</span></button>
+                        <button type="button" onclick="showSettingsToast(&#39;Compte d\&#39;Aïssatou Bâ désactivé (simulation).&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Désactiver</span></button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-light-surface-container-low">
+                    <td class="px-gutter-lg py-3.5 font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Ousmane Ndiaye</td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">o.ndiaye@teranga-assurances.sn</td>
+                    <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Collaborateur</span></td>
+                    <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">Actif</span></td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="showSettingsToast(&#39;Modification du rôle d\&#39;Ousmane Ndiaye (simulation).&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Modifier le rôle</span></button>
+                        <button type="button" onclick="showSettingsToast(&#39;Compte d\&#39;Ousmane Ndiaye désactivé (simulation).&#39;)" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container font-label text-label-md"><span class="font-label text-label-md" data-design-text-token="label-md">Désactiver</span></button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+              <h3 class="font-title text-title-sm text-light-primary" data-design-text-token="title-sm">Administrateur</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-1" data-design-text-token="body-sm">Accès complet : gestion des utilisateurs, paramètres du cabinet, rapports et tous les dossiers.</p>
+            </article>
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+              <h3 class="font-title text-title-sm text-light-secondary" data-design-text-token="title-sm">Responsable</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-1" data-design-text-token="body-sm">Supervision des clients, contrats, échéances, sinistres et consultation des statistiques.</p>
+            </article>
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+              <h3 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Collaborateur</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-1" data-design-text-token="body-sm">Saisie et mise à jour des clients, contrats, documents et suivi des relances quotidiennes.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 5: Notifications -->
+        <section id="panel-notifications" class="tab-panel hidden bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg max-w-3xl flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Préférences de notifications</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Les alertes sont affichées dans AssurFlow et envoyées par e-mail. Les envois SMS ou WhatsApp ne sont pas automatisés.</p>
+          </div>
+
+          <div class="divide-y divide-light-outline-variant">
+            <label class="py-3.5 flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div>
+                <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Alertes d&#39;échéances</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Signaler les contrats arrivant à échéance dans les 30 jours.</p>
+              </div>
+              <input type="checkbox" checked class="w-5 h-5 rounded text-light-primary border-light-outline focus:ring-light-primary/20">
+            </label>
+
+            <label class="py-3.5 flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div>
+                <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Alertes de sinistres</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Notifier lors d&#39;un nouveau dossier ou d&#39;une pièce manquante.</p>
+              </div>
+              <input type="checkbox" checked class="w-5 h-5 rounded text-light-primary border-light-outline focus:ring-light-primary/20">
+            </label>
+
+            <label class="py-3.5 flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div>
+                <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Rappels de relance</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Rappel quotidien des relances clients planifiées.</p>
+              </div>
+              <input type="checkbox" checked class="w-5 h-5 rounded text-light-primary border-light-outline focus:ring-light-primary/20">
+            </label>
+
+            <label class="py-3.5 flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div>
+                <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Notifications générales</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Informations sur les mises à jour de la plateforme.</p>
+              </div>
+              <input type="checkbox" class="w-5 h-5 rounded text-light-primary border-light-outline focus:ring-light-primary/20">
+            </label>
+          </div>
+
+          <div class="flex justify-end pt-2 border-t border-light-outline-variant">
+            <button type="button" onclick="showSettingsToast(&#39;Préférences de notifications enregistrées.&#39;)" class="px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer les notifications</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Section 6: Sécurité -->
+        <section id="panel-securite" class="tab-panel hidden max-w-3xl flex-col gap-gutter-md">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Modification du mot de passe</h2>
+            <form onsubmit="saveSection(event, &#39;Mot de passe mis à jour (simulation).&#39;)" class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="sec-cur" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Mot de passe actuel</label>
+                <input id="sec-cur" type="password" placeholder="••••••••" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <div class="flex flex-col gap-1.5">
+                  <label for="sec-new" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nouveau mot de passe</label>
+                  <input id="sec-new" type="password" placeholder="Minimum 8 caractères" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="sec-conf" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Confirmer le mot de passe</label>
+                  <input id="sec-conf" type="password" placeholder="Répéter le mot de passe" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </div>
+              </div>
+              <div class="flex justify-end pt-2 border-t border-light-outline-variant">
+                <button type="submit" class="px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">Mettre à jour le mot de passe</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-light-outline-variant">
+              <div>
+                <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Dernière connexion et sessions</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Dernière connexion : 02/12/2026 à 08:42 · Dakar, Sénégal</p>
+              </div>
+              <button type="button" onclick="showSettingsToast(&#39;Autres sessions fermées (simulation).&#39;)" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container font-label text-label-md">
+                <span class="font-label text-label-md" data-design-text-token="label-md">Fermer les autres sessions</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div>
+                <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Navigateur Chrome · Poste Bureau Plateau</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Active maintenant · Dakar, Sénégal</p>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">Session actuelle</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Ajouter un utilisateur -->
+  <div id="user-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Ajouter un utilisateur</h2>
+        <button type="button" onclick="closeUserModal()" aria-label="Fermer" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="submitUserModal(event)" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1.5">
+          <label for="new-user-name" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nom complet</label>
+          <input id="new-user-name" type="text" placeholder="Ex : Mariama Sarr" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="new-user-email" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse e-mail</label>
+          <input id="new-user-email" type="email" placeholder="m.sarr@teranga-assurances.sn" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="new-user-role" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Rôle</label>
+          <select id="new-user-role" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface">
+            <option>Collaborateur</option>
+            <option>Responsable</option>
+            <option>Administrateur</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
+          <button type="button" onclick="closeUserModal()" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Annuler</span>
+          </button>
+          <button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Ajouter</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(function (panel) {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+      });
+      var active = document.getElementById('panel-' + tabId);
+      active.classList.remove('hidden');
+      active.classList.add('flex');
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        var isCurrent = btn.dataset.tab === tabId;
+        btn.classList.toggle('border-light-primary', isCurrent);
+        btn.classList.toggle('text-light-primary', isCurrent);
+        btn.classList.toggle('border-transparent', !isCurrent);
+        btn.classList.toggle('text-light-on-surface-variant', !isCurrent);
+      });
+    }
+
+    function saveSection(e, msg) {
+      e.preventDefault();
+      showSettingsToast(msg);
+    }
+
+    function openUserModal() {
+      var m = document.getElementById('user-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeUserModal() {
+      var m = document.getElementById('user-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitUserModal(e) {
+      e.preventDefault();
+      closeUserModal();
+      showSettingsToast('Utilisateur ajouté à la liste (simulation).');
+    }
+
+    function showSettingsToast(msg) {
+      var t = document.getElementById('settings-toast');
+      document.getElementById('settings-toast-text').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+    }
+
+    function hideSettingsToast() {
+      var t = document.getElementById('settings-toast');
+      t.classList.add('hidden');
+      t.classList.remove('flex');
+    }
+  </script>
+
+
+</body></html>

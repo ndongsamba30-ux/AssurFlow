@@ -1,0 +1,398 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter un client — AssurFlow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b7b82ba5360540a7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0F2547',
+        'brand-teal': '#0D9488',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#0F2547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D7E2FF',
+        'light-on-primary-container': '#031B3D',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#E5EEFF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#75777F',
+        'light-outline-variant': '#C5C6CF',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B3C7F1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Permanent Sidebar Navigation -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <!-- Brand Logo -->
+        <div class="h-16 px-gutter-md flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="inline-flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-primary" data-design-text-token="title-lg">AssurFlow</span>
+          </a>
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low" aria-label="Fermer le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigation principale" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tableau de bord</span>
+          </a>
+          <a href="../liste-des-clients/ListeDesClients.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Clients</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Contrats</span>
+          </a>
+          <a href="#" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_upcoming</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Échéances</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18</span>
+          </a>
+          <a href="#" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">report_problem</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sinistres</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">11</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Documents</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Rapports</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Paramètres</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Cabinet Context -->
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+          <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Teranga Assurances</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Dakar Plateau · 3 collaborateurs</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 max-w-md">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low" aria-label="Ouvrir le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Recherche globale</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Rechercher un client, contrat ou sinistre..." class="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">business</span>
+            Cabinet Teranga Assurances
+          </span>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Aide" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">help</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications (3 non lues)" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">MD</span>
+            <span class="hidden sm:flex flex-col items-start text-left">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Moussa Diallo</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Courtier</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-md py-gutter-lg lg:px-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Breadcrumb & Title -->
+        <section class="flex flex-col gap-gutter-xs">
+          <nav aria-label="Fil d&#39;Ariane" class="flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant">
+            <a href="../liste-des-clients/ListeDesClients.html" class="hover:text-light-primary hover:underline font-body text-body-sm" data-design-text-token="body-sm">Clients</a>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            <span class="text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Ajouter un client</span>
+          </nav>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Ajouter un client</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+                Renseignez les coordonnées de votre nouvel assuré pour centraliser ses contrats.
+              </p>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">* Champs obligatoires</span>
+          </div>
+        </section>
+
+        <!-- Confirmation Alert (hidden until submit) -->
+        <div id="form-success" role="status" class="hidden bg-success-container border border-success/30 rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm text-on-success-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+            <p class="font-body text-body-md" data-design-text-token="body-md">Client enregistré avec succès. Redirection vers la fiche client...</p>
+          </div>
+        </div>
+
+        <!-- Structured Form Card -->
+        <form id="add-client-form" class="max-w-3xl bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden" onsubmit="handleSaveClient(event)">
+          <div class="p-gutter-md lg:p-gutter-lg border-b border-light-outline-variant">
+            <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Informations générales</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Identité et coordonnées principales du client</p>
+          </div>
+
+          <div class="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-lg">
+
+            <!-- Client Type Selector -->
+            <fieldset class="flex flex-col gap-gutter-xs">
+              <legend class="font-label text-label-md text-light-on-surface mb-1" data-design-text-token="label-md">Type de client *</legend>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="relative flex items-center gap-3 p-3.5 rounded border border-light-primary bg-light-surface-container-low cursor-pointer transition-colors duration-state-change" id="type-particulier-card">
+                  <input type="radio" name="clientType" value="Particulier" checked onchange="updateClientType(&#39;Particulier&#39;)" class="text-light-primary focus:ring-light-primary">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+                  </span>
+                  <span class="flex flex-col">
+                    <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Particulier</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Assuré individuel ou famille</span>
+                  </span>
+                </label>
+
+                <label class="relative flex items-center gap-3 p-3.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change" id="type-entreprise-card">
+                  <input type="radio" name="clientType" value="Entreprise" onchange="updateClientType(&#39;Entreprise&#39;)" class="text-light-primary focus:ring-light-primary">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface text-light-on-surface-variant border border-light-outline-variant">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">domain</span>
+                  </span>
+                  <span class="flex flex-col">
+                    <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Entreprise</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">PME, société ou institution</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Name / Company Name -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <span id="name-label" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nom et prénom *</span>
+              <input id="client-name" type="text" required placeholder="Ex. Moussa Diop" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change">
+            </label>
+
+            <!-- Phone & Email Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label data-component-id="input-field-tel" data-component-type="input-field" data-component-variant="tel" class="flex flex-col gap-gutter-xs w-full">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Téléphone *</span>
+                <input type="tel" required inputmode="tel" placeholder="+221 77 000 00 00" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Utilisé pour les relances WhatsApp</span>
+              </label>
+
+              <label data-component-id="input-field-email" data-component-type="input-field" data-component-variant="email" class="flex flex-col gap-gutter-xs w-full">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse e-mail</span>
+                <input type="email" inputmode="email" placeholder="client@exemple.sn" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change">
+              </label>
+            </div>
+
+            <!-- Address -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Adresse</span>
+              <input type="text" placeholder="Ex. Almadies, Zone 12, Dakar" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change">
+            </label>
+
+            <!-- Additional Notes -->
+            <label class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Informations complémentaires</span>
+              <textarea rows="3" placeholder="Personne à contacter, préférences de relance, remarques utiles pour le cabinet..." class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none transition-colors duration-state-change"></textarea>
+            </label>
+          </div>
+
+          <!-- Form Actions Footer -->
+          <div class="px-gutter-md lg:px-gutter-lg py-gutter-md bg-light-surface border-t border-light-outline-variant flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm">
+            <a href="../liste-des-clients/ListeDesClients.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Annuler</span>
+            </a>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors duration-state-change hover:bg-brand-navy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer le client</span>
+            </button>
+          </div>
+        </form>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function updateClientType(type) {
+      var label = document.getElementById('name-label');
+      var input = document.getElementById('client-name');
+      var pCard = document.getElementById('type-particulier-card');
+      var eCard = document.getElementById('type-entreprise-card');
+      if (type === 'Entreprise') {
+        label.textContent = 'Raison sociale *';
+        input.placeholder = 'Ex. Atlantique Logistique SA';
+        eCard.classList.add('border-light-primary', 'bg-light-surface-container-low');
+        eCard.classList.remove('border-light-outline-variant', 'bg-light-surface-container-lowest');
+        pCard.classList.remove('border-light-primary', 'bg-light-surface-container-low');
+        pCard.classList.add('border-light-outline-variant', 'bg-light-surface-container-lowest');
+      } else {
+        label.textContent = 'Nom et prénom *';
+        input.placeholder = 'Ex. Moussa Diop';
+        pCard.classList.add('border-light-primary', 'bg-light-surface-container-low');
+        pCard.classList.remove('border-light-outline-variant', 'bg-light-surface-container-lowest');
+        eCard.classList.remove('border-light-primary', 'bg-light-surface-container-low');
+        eCard.classList.add('border-light-outline-variant', 'bg-light-surface-container-lowest');
+      }
+    }
+
+    function handleSaveClient(e) {
+      e.preventDefault();
+      document.getElementById('form-success').classList.remove('hidden');
+      setTimeout(function() {
+        window.location.href = '../fiche-client/FicheClient.html';
+      }, 900);
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajouter un contrat — AssurFlow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b7b82ba5360540a7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0F2547',
+        'brand-teal': '#0D9488',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#0F2547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D7E2FF',
+        'light-on-primary-container': '#031B3D',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#E5EEFF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#75777F',
+        'light-outline-variant': '#C5C6CF',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B3C7F1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Permanent Sidebar Navigation -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <div class="h-16 px-gutter-md flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="inline-flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-primary" data-design-text-token="title-lg">AssurFlow</span>
+          </a>
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low" aria-label="Fermer le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigation principale" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tableau de bord</span>
+          </a>
+          <a href="../liste-des-clients/ListeDesClients.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Clients</span>
+          </a>
+          <a href="../liste-des-contrats/ListeDesContrats.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Contrats</span>
+          </a>
+          <a href="../gestion-des-echeances/GestionDesEcheances.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_upcoming</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Échéances</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18</span>
+          </a>
+          <a href="#" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">report_problem</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sinistres</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">11</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Documents</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Rapports</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Paramètres</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+          <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Teranga Assurances</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Dakar Plateau · 3 collaborateurs</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 max-w-md">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low" aria-label="Ouvrir le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Recherche globale</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Rechercher un client, contrat ou sinistre..." class="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">business</span>
+            Cabinet Teranga Assurances
+          </span>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Aide" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">help</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications (3 non lues)" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">MD</span>
+            <span class="hidden sm:flex flex-col items-start text-left">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Moussa Diallo</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Courtier</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-md py-gutter-lg lg:px-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Breadcrumb & Header -->
+        <section class="flex flex-col gap-gutter-xs">
+          <nav aria-label="Fil d&#39;Ariane" class="flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant">
+            <a href="../liste-des-contrats/ListeDesContrats.html" class="hover:text-light-primary hover:underline font-body text-body-sm" data-design-text-token="body-sm">Contrats</a>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            <span class="text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Ajouter un contrat</span>
+          </nav>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Ajouter un contrat</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+                Enregistrez les garanties et la date d&#39;échéance pour activer le suivi des relances.
+              </p>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">* Champs obligatoires</span>
+          </div>
+        </section>
+
+        <!-- Validation / Success Banner -->
+        <div id="contract-alert" role="status" class="hidden rounded-md p-gutter-md border flex items-center gap-gutter-sm"></div>
+
+        <!-- Form -->
+        <form id="add-contract-form" class="max-w-4xl flex flex-col gap-gutter-lg" onsubmit="handleSaveContract(event, false)">
+
+          <!-- Section 1: Client -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div class="px-gutter-md lg:px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">1. Client associé</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sélectionnez le titulaire du contrat</p>
+              </div>
+              <a href="../ajouter-un-client/AjouterUnClient.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-secondary hover:underline" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+                Nouveau client
+              </a>
+            </div>
+            <div class="p-gutter-md lg:p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-end">
+              <label class="flex flex-col gap-gutter-xs w-full">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Client *</span>
+                <select id="select-client" required onchange="updateClientPhone()" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                  <option value="+221 77 458 12 34" selected>Aminata Ndiaye (Particulier)</option>
+                  <option value="+221 33 821 45 90">Atlantique Logistique SA (Entreprise)</option>
+                  <option value="+221 77 612 89 04">Ibrahima Fall (Particulier)</option>
+                  <option value="+221 78 304 55 18">Fatou Sow (Particulier)</option>
+                  <option value="+221 76 520 71 63">Cheikh Tidiane Mbaye (Particulier)</option>
+                  <option value="+221 33 869 10 20">Clinique Les Almadies (Entreprise)</option>
+                </select>
+              </label>
+
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant flex items-center justify-between gap-3">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Téléphone du client</span>
+                <span id="selected-client-phone" class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">+221 77 458 12 34</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 2: Informations du contrat -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div class="px-gutter-md lg:px-gutter-lg py-gutter-md border-b border-light-outline-variant">
+              <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">2. Informations du contrat</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Détails de la police, dates de validité et prime</p>
+            </div>
+            <div class="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Référence du contrat *</span>
+                  <input type="text" required placeholder="Ex. AXA-AUTO-2026-210" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Compagnie d&#39;assurance *</span>
+                  <select required class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:border-light-primary">
+                    <option value>Choisir une compagnie...</option>
+                    <option>AXA Sénégal</option>
+                    <option>NSIA Assurances</option>
+                    <option>SUNU Assurances</option>
+                    <option>Allianz Sénégal</option>
+                    <option>Sonam</option>
+                    <option>Askia Assurances</option>
+                  </select>
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Type d&#39;assurance *</span>
+                  <select required class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:border-light-primary">
+                    <option>Automobile</option>
+                    <option>Santé</option>
+                    <option>Habitation</option>
+                    <option>Multirisque professionnelle</option>
+                    <option>Responsabilité civile</option>
+                    <option>Autre</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Date de souscription</span>
+                  <input type="text" value="02/12/2026" placeholder="JJ/MM/AAAA" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Date de début *</span>
+                  <input id="date-debut" type="text" required value="02/12/2026" placeholder="JJ/MM/AAAA" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-primary" data-design-text-token="label-md">Date d&#39;échéance *</span>
+                  <input id="date-echeance" type="text" required value="01/12/2027" placeholder="JJ/MM/AAAA" class="w-full px-3 py-2.5 bg-light-surface-container-low border-2 border-light-primary rounded font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Montant de la prime (FCFA) *</span>
+                  <div class="relative flex items-center">
+                    <input type="text" required inputmode="numeric" placeholder="Ex. 245 000" class="w-full pl-3 pr-16 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                    <span class="absolute right-3 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">FCFA</span>
+                  </div>
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Informations complémentaires</span>
+                  <input type="text" placeholder="Immatriculation véhicule, couverture..." class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: Informations complémentaires -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div class="px-gutter-md lg:px-gutter-lg py-gutter-md border-b border-light-outline-variant">
+              <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">3. Paiement et pièces jointes</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Informations facultatives de règlement et document associé</p>
+            </div>
+            <div class="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Mode de paiement</span>
+                  <select class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:border-light-primary">
+                    <option>Mobile Money (Wave / Orange Money)</option>
+                    <option>Espèces</option>
+                    <option>Virement bancaire</option>
+                    <option>Chèque</option>
+                  </select>
+                </label>
+
+                <div class="flex flex-col gap-gutter-xs w-full">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Document associé (facultatif)</span>
+                  <label class="flex items-center justify-center gap-2 px-3 py-2.5 border border-dashed border-light-outline rounded bg-light-surface hover:bg-light-surface-container-low cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">upload_file</span>
+                    <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Joindre l&#39;attestation ou la police (PDF)</span>
+                    <input type="file" class="sr-only">
+                  </label>
+                </div>
+              </div>
+
+              <label class="flex flex-col gap-gutter-xs w-full">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Observations</span>
+                <textarea rows="3" placeholder="Conditions particulières, franchise, rappels utiles..." class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"></textarea>
+              </label>
+            </div>
+
+            <!-- Actions Footer -->
+            <div class="px-gutter-md lg:px-gutter-lg py-gutter-md bg-light-surface border-t border-light-outline-variant flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm">
+              <a href="../liste-des-contrats/ListeDesContrats.html" class="inline-flex items-center justify-center px-gutter-md py-2.5 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Annuler</span>
+              </a>
+              <button type="button" onclick="handleSaveContract(event, true)" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 bg-light-secondary text-light-on-secondary rounded font-label text-label-lg hover:bg-brand-teal">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer et ajouter un autre</span>
+              </button>
+              <button type="submit" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-brand-navy/90">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Enregistrer le contrat</span>
+              </button>
+            </div>
+          </section>
+        </form>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+    }
+
+    function updateClientPhone() {
+      var sel = document.getElementById('select-client');
+      document.getElementById('selected-client-phone').textContent = sel.value;
+    }
+
+    function handleSaveContract(e, another) {
+      e.preventDefault();
+      var banner = document.getElementById('contract-alert');
+      banner.className = 'rounded-md p-gutter-md border flex items-center gap-gutter-sm bg-success-container border-success/30 text-on-success-container';
+      banner.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span><p class="font-body text-body-md">' + (another ? 'Contrat enregistré. Vous pouvez saisir un autre contrat.' : 'Contrat enregistré avec succès. Redirection vers la liste des contrats...') + '</p>';
+      if (!another) {
+        setTimeout(function() { window.location.href = '../liste-des-contrats/ListeDesContrats.html'; }, 900);
+      } else {
+        document.getElementById('add-contract-form').reset();
+      }
+    }
+  </script>
+
+
+</body></html>

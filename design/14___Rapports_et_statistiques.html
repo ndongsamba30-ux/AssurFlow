@@ -1,0 +1,667 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapports et statistiques — AssurFlow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b7b82ba5360540a7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0F2547',
+        'brand-teal': '#0D9488',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#0F2547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D7E2FF',
+        'light-on-primary-container': '#031B3D',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#003732',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#E5EEFF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#75777F',
+        'light-outline-variant': '#C5C6CF',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B3C7F1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <div class="h-16 px-gutter-md flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="inline-flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3L4 6.5V12.2C4 16.9 7.4 21.1 12 22.3C16.6 21.1 20 16.9 20 12.2V6.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                <path d="M8.5 12.5L11 15L15.8 9.8" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-primary" data-design-text-token="title-lg">AssurFlow</span>
+          </a>
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low" aria-label="Fermer le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigation principale" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../tableau-de-bord/TableauDeBord.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tableau de bord</span>
+          </a>
+          <a href="../liste-des-clients/ListeDesClients.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Clients</span>
+          </a>
+          <a href="../liste-des-contrats/ListeDesContrats.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Contrats</span>
+          </a>
+          <a href="../gestion-des-echeances/GestionDesEcheances.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_upcoming</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Échéances</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18</span>
+          </a>
+          <a href="../liste-des-sinistres/ListeDesSinistres.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">report_problem</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sinistres</span>
+            </span>
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">11</span>
+          </a>
+          <a href="../documents/Documents.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Documents</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Rapports</span>
+          </a>
+          <a href="../parametres/Parametres.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Paramètres</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+          <p class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">Teranga Assurances</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">Dakar Plateau · 3 collaborateurs</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 max-w-md">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low" aria-label="Ouvrir le menu" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Recherche globale</span>
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Rechercher un client, contrat ou sinistre..." class="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low text-light-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">business</span>
+            Cabinet Teranga Assurances
+          </span>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Aide" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">help</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications (3 non lues)" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">MD</span>
+            <span class="hidden sm:flex flex-col items-start text-left">
+              <span class="font-label text-label-md text-light-on-surface leading-tight" data-design-text-token="label-md">Moussa Diallo</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Courtier</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-md py-gutter-lg lg:px-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Toast Feedback -->
+        <div id="report-toast" role="status" class="hidden items-center justify-between gap-gutter-md p-gutter-md rounded-md border border-success bg-success-container text-on-success-container">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+            <span id="report-toast-text" class="font-label text-label-lg" data-design-text-token="label-lg">Rapport prêt.</span>
+          </div>
+          <button type="button" onclick="hideReportToast()" aria-label="Fermer" class="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-on-success-container/10">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Header & Actions -->
+        <section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Rapports et statistiques</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+              Analysez votre portefeuille et suivez les performances de votre activité.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <select id="report-period" onchange="updatePeriod()" aria-label="Période du rapport" class="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface">
+              <option value="week">Cette semaine</option>
+              <option value="month" selected>Ce mois</option>
+              <option value="quarter">Ce trimestre</option>
+              <option value="year">Cette année</option>
+              <option value="custom">Période personnalisée</option>
+            </select>
+
+            <button type="button" onclick="applyPeriodFilter()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">filter_list</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Filtrer par période</span>
+            </button>
+
+            <button type="button" onclick="showReportToast(&#39;Impression du rapport préparée (simulation).&#39;)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">print</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Imprimer le rapport</span>
+            </button>
+
+            <button type="button" onclick="showReportToast(&#39;Export du rapport généré (données fictives d\&#39;illustration).&#39;)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-md">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">download</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Exporter le rapport</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Custom period row (hidden unless selected) -->
+        <section id="custom-period-row" class="hidden bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex-wrap items-end gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <label for="date-start" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Date de début</label>
+            <input id="date-start" type="text" value="01/11/2026" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="date-end" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Date de fin</label>
+            <input id="date-end" type="text" value="02/12/2026" class="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </div>
+          <button type="button" onclick="showReportToast(&#39;Période personnalisée appliquée : 01/11/2026 – 02/12/2026.&#39;)" class="px-4 py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-md">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Appliquer</span>
+          </button>
+        </section>
+
+        <!-- 5 Main KPI Cards -->
+        <section aria-label="Indicateurs principaux" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-stretch">
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Total des clients</span>
+            <p class="font-headline text-display-md-mobile text-light-on-surface tabular-nums" data-design-text-token="display-md-mobile">184</p>
+            <span class="font-body text-body-sm text-light-secondary" data-design-text-token="body-sm">+6 ce mois-ci</span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Contrats actifs</span>
+            <p class="font-headline text-display-md-mobile text-light-primary tabular-nums" data-design-text-token="display-md-mobile">246</p>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Toutes branches confondues</span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Contrats à renouveler</span>
+            <p class="font-headline text-display-md-mobile text-warning tabular-nums" data-design-text-token="display-md-mobile">18</p>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Échéance sous 30 jours</span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Sinistres enregistrés</span>
+            <p class="font-headline text-display-md-mobile text-info tabular-nums" data-design-text-token="display-md-mobile">42</p>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Portefeuille actif</span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Sinistres clôturés</span>
+            <p class="font-headline text-display-md-mobile text-success tabular-nums" data-design-text-token="display-md-mobile">16</p>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dossiers soldés</span>
+          </article>
+        </section>
+
+        <!-- Row 1: Graphique 1 (Évolution des clients) & Graphique 2 (Répartition des contrats) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+          <!-- Graphique 1 -->
+          <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Évolution des clients</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Nombre total de clients suivis sur les 6 derniers mois (données fictives)</p>
+              </div>
+              <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">148 → 184</span>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 560 220" class="w-full min-w-[440px] h-52" role="img" aria-label="Courbe d&#39;évolution du nombre de clients de juillet à décembre 2026">
+                <line x1="40" y1="30" x2="540" y2="30" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="40" y1="80" x2="540" y2="80" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="40" y1="130" x2="540" y2="130" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="40" y1="180" x2="540" y2="180" stroke="#C5C6CF"></line>
+
+                <text x="10" y="34" fill="#44474E" font-size="11" font-family="Instrument Sans">190</text>
+                <text x="10" y="84" fill="#44474E" font-size="11" font-family="Instrument Sans">170</text>
+                <text x="10" y="134" fill="#44474E" font-size="11" font-family="Instrument Sans">150</text>
+                <text x="10" y="184" fill="#44474E" font-size="11" font-family="Instrument Sans">130</text>
+
+                <polyline fill="none" stroke="#0F2547" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="70,135 158,115 246,97 334,77 422,60 510,45"></polyline>
+
+                <circle cx="70" cy="135" r="4.5" fill="#0F2547"></circle>
+                <circle cx="158" cy="115" r="4.5" fill="#0F2547"></circle>
+                <circle cx="246" cy="97" r="4.5" fill="#0F2547"></circle>
+                <circle cx="334" cy="77" r="4.5" fill="#0F2547"></circle>
+                <circle cx="422" cy="60" r="4.5" fill="#0F2547"></circle>
+                <circle cx="510" cy="45" r="5.5" fill="#006A61"></circle>
+
+                <text x="70" y="123" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">148</text>
+                <text x="158" y="103" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">156</text>
+                <text x="246" y="85" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">163</text>
+                <text x="334" y="65" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">171</text>
+                <text x="422" y="48" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">178</text>
+                <text x="510" y="33" text-anchor="middle" fill="#006A61" font-size="11" font-weight="700" font-family="Source Code Pro">184</text>
+
+                <text x="70" y="202" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Juil</text>
+                <text x="158" y="202" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Août</text>
+                <text x="246" y="202" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Sept</text>
+                <text x="334" y="202" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Oct</text>
+                <text x="422" y="202" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Nov</text>
+                <text x="510" y="202" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Instrument Sans">Déc</text>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Graphique 2 -->
+          <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div>
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Répartition des contrats</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">246 contrats actifs par branche</p>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Automobile</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">98 (40%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-light-primary rounded-full" style="width: 40%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Santé</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">52 (21%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-light-secondary rounded-full" style="width: 21%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Habitation</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">38 (15%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-info rounded-full" style="width: 15%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Multirisque professionnelle</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">29 (12%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-warning rounded-full" style="width: 12%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Responsabilité civile</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">19 (8%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-brand-teal rounded-full" style="width: 8%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Autres</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">10 (4%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-light-outline rounded-full" style="width: 4%;"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 2: Graphique 3 (Suivi des échéances) & Graphique 4 (Répartition des sinistres) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+          <!-- Graphique 3 -->
+          <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div>
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Suivi des échéances</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Contrats arrivant à échéance par mois</p>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 480 210" class="w-full min-w-[380px] h-48" role="img" aria-label="Nombre de contrats à renouveler par mois">
+                <line x1="36" y1="30" x2="460" y2="30" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="36" y1="80" x2="460" y2="80" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="36" y1="130" x2="460" y2="130" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="36" y1="175" x2="460" y2="175" stroke="#C5C6CF"></line>
+
+                <rect x="55" y="85" width="38" height="90" rx="4" fill="#B45309"></rect>
+                <text x="74" y="77" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">18</text>
+                <text x="74" y="196" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Instrument Sans">Déc</text>
+
+                <rect x="122" y="55" width="38" height="120" rx="4" fill="#0F2547"></rect>
+                <text x="141" y="47" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">24</text>
+                <text x="141" y="196" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Jan</text>
+
+                <rect x="189" y="100" width="38" height="75" rx="4" fill="#0F2547"></rect>
+                <text x="208" y="92" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">15</text>
+                <text x="208" y="196" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Fév</text>
+
+                <rect x="256" y="70" width="38" height="105" rx="4" fill="#0F2547"></rect>
+                <text x="275" y="62" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">21</text>
+                <text x="275" y="196" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Mar</text>
+
+                <rect x="323" y="115" width="38" height="60" rx="4" fill="#006A61"></rect>
+                <text x="342" y="107" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">12</text>
+                <text x="342" y="196" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Avr</text>
+
+                <rect x="390" y="80" width="38" height="95" rx="4" fill="#006A61"></rect>
+                <text x="409" y="72" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Source Code Pro">19</text>
+                <text x="409" y="196" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Mai</text>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Graphique 4 -->
+          <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div>
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Répartition des sinistres</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">42 dossiers de sinistres par statut</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-3">
+              <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span>Déclaré
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">4</span>
+              </div>
+              <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-info"></span>En cours
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">9</span>
+              </div>
+              <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>En attente de pièces
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">4</span>
+              </div>
+              <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-secondary"></span>En attente assureur
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">5</span>
+              </div>
+              <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-success"></span>Indemnisé
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">3</span>
+              </div>
+              <div class="flex items-center justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-error"></span>Refusé
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">1</span>
+              </div>
+              <div class="flex items-center justify-between py-1.5 sm:col-span-2">
+                <span class="inline-flex items-center gap-2 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-outline"></span>Clôturé
+                </span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">16</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 3: Graphique 5 (Évolution des sinistres) & Activité récente -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+          <!-- Graphique 5 -->
+          <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Évolution des sinistres</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dossiers enregistrés vs clôturés</p>
+              </div>
+              <div class="flex items-center gap-4">
+                <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-light-primary"></span>Enregistrés
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Clôturés
+                </span>
+              </div>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 480 200" class="w-full min-w-[380px] h-44" role="img" aria-label="Évolution mensuelle des sinistres enregistrés et clôturés">
+                <line x1="30" y1="30" x2="460" y2="30" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="30" y1="95" x2="460" y2="95" stroke="#E1E2EB" stroke-dasharray="4 4"></line>
+                <line x1="30" y1="165" x2="460" y2="165" stroke="#C5C6CF"></line>
+
+                <rect x="48" y="95" width="16" height="70" rx="2" fill="#0F2547"></rect>
+                <rect x="68" y="115" width="16" height="50" rx="2" fill="#15803D"></rect>
+                <text x="66" y="186" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Juil</text>
+
+                <rect x="118" y="75" width="16" height="90" rx="2" fill="#0F2547"></rect>
+                <rect x="138" y="105" width="16" height="60" rx="2" fill="#15803D"></rect>
+                <text x="136" y="186" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Août</text>
+
+                <rect x="188" y="85" width="16" height="80" rx="2" fill="#0F2547"></rect>
+                <rect x="208" y="95" width="16" height="70" rx="2" fill="#15803D"></rect>
+                <text x="206" y="186" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Sept</text>
+
+                <rect x="258" y="65" width="16" height="100" rx="2" fill="#0F2547"></rect>
+                <rect x="278" y="95" width="16" height="70" rx="2" fill="#15803D"></rect>
+                <text x="276" y="186" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Oct</text>
+
+                <rect x="328" y="85" width="16" height="80" rx="2" fill="#0F2547"></rect>
+                <rect x="348" y="105" width="16" height="60" rx="2" fill="#15803D"></rect>
+                <text x="346" y="186" text-anchor="middle" fill="#44474E" font-size="11" font-family="Instrument Sans">Nov</text>
+
+                <rect x="398" y="105" width="16" height="60" rx="2" fill="#0F2547"></rect>
+                <rect x="418" y="125" width="16" height="40" rx="2" fill="#15803D"></rect>
+                <text x="416" y="186" text-anchor="middle" fill="#0B1C30" font-size="11" font-weight="600" font-family="Instrument Sans">Déc</text>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Activité récente -->
+          <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div>
+              <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Activité récente</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Derniers mouvements enregistrés dans le cabinet</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Nouveaux clients</span>
+                <p class="font-title text-title-sm text-light-on-surface mt-1" data-design-text-token="title-sm">Fatou Sow</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Ajoutée le 01/12/2026</p>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Nouveaux contrats</span>
+                <p class="font-mono text-mono-md text-light-primary mt-1" data-design-text-token="mono-md">AXA-AUTO-2026-009</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Prime : 485 000 FCFA</p>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Nouveaux sinistres</span>
+                <p class="font-mono text-mono-md text-warning mt-1" data-design-text-token="mono-md">SIN-2026-041</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Déclaré le 01/12/2026</p>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Dernières clôtures</span>
+                <p class="font-mono text-mono-md text-success mt-1" data-design-text-token="mono-md">SIN-2026-028</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Clôturé le 27/11/2026</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+    }
+
+    function updatePeriod() {
+      var val = document.getElementById('report-period').value;
+      var custom = document.getElementById('custom-period-row');
+      custom.classList.toggle('hidden', val !== 'custom');
+      custom.classList.toggle('flex', val === 'custom');
+    }
+
+    function applyPeriodFilter() {
+      var select = document.getElementById('report-period');
+      var label = select.options[select.selectedIndex].text;
+      showReportToast('Données filtrées sur la période : ' + label + '.');
+    }
+
+    function showReportToast(msg) {
+      var t = document.getElementById('report-toast');
+      document.getElementById('report-toast-text').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+    }
+
+    function hideReportToast() {
+      var t = document.getElementById('report-toast');
+      t.classList.add('hidden');
+      t.classList.remove('flex');
+    }
+  </script>
+
+
+</body></html>
