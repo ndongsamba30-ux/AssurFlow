@@ -47,6 +47,16 @@ const NAV_ITEMS: {
     badgeType: 'claims',
   },
   {
+    id: 'current-accounts',
+    matchPages: [
+      'current-accounts',
+      'current-account-detail',
+      'current-account-reconciliation',
+    ],
+    label: 'Comptes courants',
+    icon: 'account_balance_wallet',
+  },
+  {
     id: 'documents',
     matchPages: ['documents'],
     label: 'Documents',

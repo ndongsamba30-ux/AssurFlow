@@ -11,6 +11,9 @@ export type PageId =
   | 'claim-new'
   | 'claim-detail'
   | 'claim-update'
+  | 'current-accounts'
+  | 'current-account-detail'
+  | 'current-account-reconciliation'
   | 'documents'
   | 'reports'
   | 'settings';
@@ -201,4 +204,140 @@ export interface GeneralPrefs {
   dateFormat: string;
   currency: string;
   density: 'confortable' | 'compact';
+}
+
+export type CimaRubrique =
+  | 'Solde à nouveau'
+  | 'Ancien retard'
+  | 'Émissions comptant'
+  | 'Émissions à terme'
+  | 'Quittances en retour'
+  | 'Bordereaux des règlements'
+  | 'Opérations diverses'
+  | 'Mouvements de fonds'
+  | 'Nouveaux retards';
+
+export type CurrentAccountStatus =
+  | 'À jour'
+  | 'En attente de rapprochement'
+  | 'Écart constaté'
+  | 'En attente de validation'
+  | 'Validé';
+
+export type ReconciliationStatus =
+  | 'Rapproché'
+  | 'À rapprocher'
+  | 'Écart à examiner';
+
+export type BalanceSituation =
+  | 'Dû à la compagnie'
+  | 'Dû par la compagnie'
+  | 'Solde nul';
+
+export interface CurrentAccount {
+  id: string;
+  company: string;
+  accountNumber: string;
+  periodLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  quarter: string;
+  year: string;
+  closingDate: string;
+  status: CurrentAccountStatus;
+  reconciliationStatus: ReconciliationStatus;
+  lastUpdated: string;
+  statementReceivedDate: string;
+  companyRepresentative: string;
+}
+
+export interface CurrentAccountOperation {
+  id: string;
+  accountId: string;
+  rubrique: CimaRubrique;
+  pieceNumber: string;
+  date: string;
+  label: string;
+  debitFcfa: number;
+  creditFcfa: number;
+  observations: string;
+  contractRef?: string;
+  clientRef?: string;
+  claimRef?: string;
+  attachmentName?: string;
+  isOpeningBalance?: boolean;
+  rectifiesOperationId?: string;
+  createdBy: string;
+  createdAt: string;
+  reconciled?: boolean;
+}
+
+export interface InsurerStatementLine {
+  id: string;
+  accountId: string;
+  rubrique: CimaRubrique;
+  debitFcfa: number;
+  creditFcfa: number;
+  pointed?: boolean;
+}
+
+export type DiscrepancyCategory =
+  | 'Absente du relevé'
+  | 'Montant différent'
+  | 'Pièce manquante';
+
+export interface ReconciliationDiscrepancy {
+  id: string;
+  accountId: string;
+  pieceNumber: string;
+  rubrique: CimaRubrique;
+  category: DiscrepancyCategory;
+  amountFcfa: number;
+  description: string;
+  comment: string;
+  resolved: boolean;
+}
+
+export type ReserveStatus =
+  | 'À examiner'
+  | 'Réserve émise'
+  | 'En attente de réponse'
+  | 'Résolue'
+  | 'Maintenue';
+
+export interface AccountReserve {
+  id: string;
+  accountId: string;
+  nature: string;
+  amountFcfa: number;
+  operationRef: string;
+  cabinetComment: string;
+  companyResponse: string;
+  attachmentName?: string;
+  status: ReserveStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type QuarterlyValidationStatus =
+  | 'Non préparé'
+  | 'En préparation'
+  | 'Transmis à la compagnie'
+  | 'En attente de validation'
+  | 'Validé contradictoirement'
+  | 'Validé avec réserves';
+
+export interface QuarterlyValidation {
+  id: string;
+  accountId: string;
+  quarter: string;
+  company: string;
+  transmissionDate: string;
+  validationDate: string;
+  cabinetRepresentative: string;
+  companyRepresentative: string;
+  status: QuarterlyValidationStatus;
+  observations: string;
+  cabinetVisa: boolean;
+  companyVisa: boolean;
 }

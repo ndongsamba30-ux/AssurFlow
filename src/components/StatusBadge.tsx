@@ -3,8 +3,12 @@ import {
   ClaimStatus,
   ClientType,
   ContractStatus,
+  CurrentAccountStatus,
+  DiscrepancyCategory,
   DocumentCategory,
+  QuarterlyValidationStatus,
   RenewalStatus,
+  ReserveStatus,
 } from '../types';
 
 export const ClientTypeBadge: React.FC<{ type: ClientType }> = ({ type }) => {
@@ -110,6 +114,79 @@ export const DocumentCategoryBadge: React.FC<{ category: DocumentCategory }> = (
       className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[category]}`}
     >
       {category}
+    </span>
+  );
+};
+
+export const CurrentAccountStatusBadge: React.FC<{ status: CurrentAccountStatus }> = ({
+  status,
+}) => {
+  const map: Record<CurrentAccountStatus, string> = {
+    'À jour': 'bg-info-container text-on-info-container',
+    'En attente de rapprochement': 'bg-warning-container text-on-warning-container',
+    'Écart constaté': 'bg-light-error-container text-light-on-error-container',
+    'En attente de validation': 'bg-info-container text-on-info-container',
+    Validé: 'bg-success-container text-on-success-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[status]}`}
+    >
+      {status}
+    </span>
+  );
+};
+
+export const DiscrepancyCategoryBadge: React.FC<{ category: DiscrepancyCategory }> = ({
+  category,
+}) => {
+  const map: Record<DiscrepancyCategory, string> = {
+    'Absente du relevé': 'bg-warning-container text-on-warning-container',
+    'Montant différent': 'bg-light-error-container text-light-on-error-container',
+    'Pièce manquante': 'bg-info-container text-on-info-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${map[category]}`}
+    >
+      {category}
+    </span>
+  );
+};
+
+export const ReserveStatusBadge: React.FC<{ status: ReserveStatus }> = ({ status }) => {
+  const map: Record<ReserveStatus, string> = {
+    'À examiner': 'bg-light-surface-variant text-light-on-surface-variant',
+    'Réserve émise': 'bg-warning-container text-on-warning-container',
+    'En attente de réponse': 'bg-info-container text-on-info-container',
+    Résolue: 'bg-success-container text-on-success-container',
+    Maintenue: 'bg-light-error-container text-light-on-error-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap ${map[status]}`}
+    >
+      {status}
+    </span>
+  );
+};
+
+export const QuarterlyValidationStatusBadge: React.FC<{
+  status: QuarterlyValidationStatus;
+}> = ({ status }) => {
+  const map: Record<QuarterlyValidationStatus, string> = {
+    'Non préparé': 'bg-light-surface-variant text-light-on-surface-variant',
+    'En préparation': 'bg-warning-container text-on-warning-container',
+    'Transmis à la compagnie': 'bg-info-container text-on-info-container',
+    'En attente de validation': 'bg-info-container text-on-info-container',
+    'Validé contradictoirement': 'bg-success-container text-on-success-container',
+    'Validé avec réserves': 'bg-warning-container text-on-warning-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap ${map[status]}`}
+    >
+      {status}
     </span>
   );
 };

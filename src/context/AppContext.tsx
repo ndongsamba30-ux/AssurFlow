@@ -1,17 +1,24 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  AccountReserve,
   ActivityItem,
   CabinetInfo,
+  CimaRubrique,
   Claim,
   ClaimStatus,
   Client,
   Collaborator,
   Contract,
+  CurrentAccount,
+  CurrentAccountOperation,
   DocumentItem,
   GeneralPrefs,
+  InsurerStatementLine,
   NotificationItem,
   NotificationPrefs,
   PageId,
+  QuarterlyValidation,
+  ReconciliationDiscrepancy,
   RenewalStatus,
   UserProfile,
 } from '../types';
@@ -28,6 +35,14 @@ import {
   SEED_NOTIFICATION_PREFS,
   SEED_PROFILE,
 } from '../data/seedData';
+import {
+  SEED_ACCOUNT_RESERVES,
+  SEED_CURRENT_ACCOUNTS,
+  SEED_CURRENT_ACCOUNT_OPERATIONS,
+  SEED_INSURER_STATEMENT_LINES,
+  SEED_QUARTERLY_VALIDATIONS,
+  SEED_RECONCILIATION_DISCREPANCIES,
+} from '../data/comptesCourantsSeed';
 
 const STORAGE_KEY = 'assurflow_state_v1';
 
@@ -37,6 +52,8 @@ interface NavigationParams {
   contractId?: string;
   preselectedClientId?: string;
   initialTab?: string;
+  accountId?: string;
+  focusNewOperation?: boolean;
 }
 
 interface PersistedState {
@@ -52,6 +69,12 @@ interface PersistedState {
   generalPrefs: GeneralPrefs;
   notificationPrefs: NotificationPrefs;
   notifications: NotificationItem[];
+  currentAccounts: CurrentAccount[];
+  currentAccountOperations: CurrentAccountOperation[];
+  insurerStatementLines: InsurerStatementLine[];
+  reconciliationDiscrepancies: ReconciliationDiscrepancy[];
+  accountReserves: AccountReserve[];
+  quarterlyValidations: QuarterlyValidation[];
 }
 
 interface AppContextValue extends PersistedState {
@@ -101,6 +124,47 @@ interface AppContextValue extends PersistedState {
   markAllNotificationsRead: () => void;
   getClientName: (clientId: string) => string;
   getClientById: (clientId: string) => Client | undefined;
+  addAccountOperation: (payload: {
+    accountId: string;
+    rubrique: CimaRubrique;
+    pieceNumber: string;
+    date: string;
+    label: string;
+    debitFcfa: number;
+    creditFcfa: number;
+    observations: string;
+    contractRef?: string;
+    clientRef?: string;
+    claimRef?: string;
+    attachmentName?: string;
+  }) => CurrentAccountOperation;
+  rectifyAccountOperation: (
+    originalOpId: string,
+    payload: {
+      pieceNumber: string;
+      date: string;
+      label: string;
+      debitFcfa: number;
+      creditFcfa: number;
+      observations: string;
+    }
+  ) => CurrentAccountOperation | null;
+  updateDiscrepancy: (
+    id: string,
+    patch: Partial<Pick<ReconciliationDiscrepancy, 'comment' | 'resolved' | 'category'>>
+  ) => void;
+  addDiscrepancy: (
+    data: Omit<ReconciliationDiscrepancy, 'id'>
+  ) => ReconciliationDiscrepancy;
+  updateStatementLine: (
+    id: string,
+    patch: Partial<Pick<InsurerStatementLine, 'debitFcfa' | 'creditFcfa' | 'pointed'>>
+  ) => void;
+  saveAccountReserve: (
+    payload: Omit<AccountReserve, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+  ) => AccountReserve;
+  saveQuarterlyValidation: (payload: QuarterlyValidation) => void;
+  updateAccountClosingDate: (accountId: string, closingDate: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -119,6 +183,12 @@ function getDefaultPersistedState(): PersistedState {
     generalPrefs: SEED_GENERAL_PREFS,
     notificationPrefs: SEED_NOTIFICATION_PREFS,
     notifications: SEED_NOTIFICATIONS,
+    currentAccounts: SEED_CURRENT_ACCOUNTS,
+    currentAccountOperations: SEED_CURRENT_ACCOUNT_OPERATIONS,
+    insurerStatementLines: SEED_INSURER_STATEMENT_LINES,
+    reconciliationDiscrepancies: SEED_RECONCILIATION_DISCREPANCIES,
+    accountReserves: SEED_ACCOUNT_RESERVES,
+    quarterlyValidations: SEED_QUARTERLY_VALIDATIONS,
   };
 }
 
@@ -141,6 +211,28 @@ function loadInitialState(): PersistedState {
       generalPrefs: parsed.generalPrefs ?? defaults.generalPrefs,
       notificationPrefs: parsed.notificationPrefs ?? defaults.notificationPrefs,
       notifications: parsed.notifications ?? defaults.notifications,
+      currentAccounts:
+        Array.isArray(parsed.currentAccounts) && parsed.currentAccounts.length
+          ? parsed.currentAccounts
+          : defaults.currentAccounts,
+      currentAccountOperations:
+        Array.isArray(parsed.currentAccountOperations) && parsed.currentAccountOperations.length
+          ? parsed.currentAccountOperations
+          : defaults.currentAccountOperations,
+      insurerStatementLines:
+        Array.isArray(parsed.insurerStatementLines) && parsed.insurerStatementLines.length
+          ? parsed.insurerStatementLines
+          : defaults.insurerStatementLines,
+      reconciliationDiscrepancies: Array.isArray(parsed.reconciliationDiscrepancies)
+        ? parsed.reconciliationDiscrepancies
+        : defaults.reconciliationDiscrepancies,
+      accountReserves: Array.isArray(parsed.accountReserves)
+        ? parsed.accountReserves
+        : defaults.accountReserves,
+      quarterlyValidations:
+        Array.isArray(parsed.quarterlyValidations) && parsed.quarterlyValidations.length
+          ? parsed.quarterlyValidations
+          : defaults.quarterlyValidations,
     };
   } catch {
     return getDefaultPersistedState();
@@ -544,6 +636,306 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const getClientById = (clientId: string) =>
     state.clients.find((c) => c.id === clientId);
 
+  const addAccountOperation: AppContextValue['addAccountOperation'] = (payload) => {
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const newOp: CurrentAccountOperation = {
+      id: `op-${Date.now()}`,
+      accountId: payload.accountId,
+      rubrique: payload.rubrique,
+      pieceNumber: payload.pieceNumber.trim(),
+      date: payload.date.trim() || formatToday(),
+      label: payload.label.trim(),
+      debitFcfa: Math.round(payload.debitFcfa),
+      creditFcfa: Math.round(payload.creditFcfa),
+      observations: payload.observations.trim(),
+      contractRef: payload.contractRef?.trim() || undefined,
+      clientRef: payload.clientRef?.trim() || undefined,
+      claimRef: payload.claimRef?.trim() || undefined,
+      attachmentName: payload.attachmentName?.trim() || undefined,
+      createdBy: author,
+      createdAt: formatToday(),
+      reconciled: false,
+    };
+
+    setState((prev) => {
+      const account = prev.currentAccounts.find((a) => a.id === payload.accountId);
+      const nextAccounts = prev.currentAccounts.map((acc) =>
+        acc.id === payload.accountId
+          ? {
+              ...acc,
+              lastUpdated: formatToday(),
+              reconciliationStatus:
+                acc.reconciliationStatus === 'Rapproché'
+                  ? ('À rapprocher' as const)
+                  : acc.reconciliationStatus,
+              status:
+                acc.status === 'Validé' || acc.status === 'À jour'
+                  ? ('En attente de rapprochement' as const)
+                  : acc.status,
+            }
+          : acc
+      );
+
+      return {
+        ...prev,
+        currentAccounts: nextAccounts,
+        currentAccountOperations: [...prev.currentAccountOperations, newOp],
+        activities: addActivity(prev, {
+          icon: 'sync',
+          tone: 'primary',
+          title: `Opération compte courant ${account?.company ?? ''} (${newOp.pieceNumber})`,
+          meta: `Par ${author} · Aujourd'hui`,
+        }),
+      };
+    });
+
+    return newOp;
+  };
+
+  const rectifyAccountOperation: AppContextValue['rectifyAccountOperation'] = (
+    originalOpId,
+    payload
+  ) => {
+    const original = state.currentAccountOperations.find((op) => op.id === originalOpId);
+    if (!original) return null;
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const rectifyingOp: CurrentAccountOperation = {
+      id: `op-rect-${Date.now()}`,
+      accountId: original.accountId,
+      rubrique: original.rubrique,
+      pieceNumber: payload.pieceNumber.trim(),
+      date: payload.date.trim() || formatToday(),
+      label: payload.label.trim(),
+      debitFcfa: Math.round(payload.debitFcfa),
+      creditFcfa: Math.round(payload.creditFcfa),
+      observations: payload.observations.trim(),
+      contractRef: original.contractRef,
+      clientRef: original.clientRef,
+      claimRef: original.claimRef,
+      rectifiesOperationId: original.id,
+      createdBy: author,
+      createdAt: formatToday(),
+      reconciled: false,
+    };
+
+    setState((prev) => {
+      const account = prev.currentAccounts.find((a) => a.id === original.accountId);
+      return {
+        ...prev,
+        currentAccounts: prev.currentAccounts.map((acc) =>
+          acc.id === original.accountId
+            ? {
+                ...acc,
+                lastUpdated: formatToday(),
+                status:
+                  acc.status === 'Validé'
+                    ? ('En attente de rapprochement' as const)
+                    : acc.status,
+                reconciliationStatus:
+                  acc.reconciliationStatus === 'Rapproché'
+                    ? ('À rapprocher' as const)
+                    : acc.reconciliationStatus,
+              }
+            : acc
+        ),
+        currentAccountOperations: [...prev.currentAccountOperations, rectifyingOp],
+        activities: addActivity(prev, {
+          icon: 'sync',
+          tone: 'info',
+          title: `Écriture rectificative ${account?.company ?? ''} (${rectifyingOp.pieceNumber})`,
+          meta: `Rectifie ${original.pieceNumber} · Par ${author}`,
+        }),
+      };
+    });
+
+    return rectifyingOp;
+  };
+
+  const updateDiscrepancy: AppContextValue['updateDiscrepancy'] = (id, patch) => {
+    setState((prev) => {
+      const target = prev.reconciliationDiscrepancies.find((d) => d.id === id);
+      const nextDiscrepancies = prev.reconciliationDiscrepancies.map((d) =>
+        d.id === id ? { ...d, ...patch } : d
+      );
+      if (!target) {
+        return { ...prev, reconciliationDiscrepancies: nextDiscrepancies };
+      }
+
+      const unresolvedCount = nextDiscrepancies.filter(
+        (d) => d.accountId === target.accountId && !d.resolved
+      ).length;
+      const openReservesCount = prev.accountReserves.filter(
+        (r) => r.accountId === target.accountId && r.status !== 'Résolue'
+      ).length;
+
+      const nextAccounts = prev.currentAccounts.map((acc) => {
+        if (acc.id !== target.accountId) return acc;
+        if (unresolvedCount === 0 && openReservesCount === 0) {
+          return {
+            ...acc,
+            lastUpdated: formatToday(),
+            reconciliationStatus: 'Rapproché' as const,
+            status: acc.status === 'Validé' ? ('Validé' as const) : ('À jour' as const),
+          };
+        }
+        if (unresolvedCount > 0) {
+          return {
+            ...acc,
+            lastUpdated: formatToday(),
+            reconciliationStatus: 'Écart à examiner' as const,
+            status: 'Écart constaté' as const,
+          };
+        }
+        return { ...acc, lastUpdated: formatToday() };
+      });
+
+      return {
+        ...prev,
+        currentAccounts: nextAccounts,
+        reconciliationDiscrepancies: nextDiscrepancies,
+      };
+    });
+  };
+
+  const addDiscrepancy: AppContextValue['addDiscrepancy'] = (data) => {
+    const newDisc: ReconciliationDiscrepancy = {
+      ...data,
+      id: `disc-${Date.now()}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      reconciliationDiscrepancies: [newDisc, ...prev.reconciliationDiscrepancies],
+      currentAccounts: prev.currentAccounts.map((acc) =>
+        acc.id === data.accountId
+          ? {
+              ...acc,
+              lastUpdated: formatToday(),
+              reconciliationStatus: 'Écart à examiner' as const,
+              status: 'Écart constaté' as const,
+            }
+          : acc
+      ),
+    }));
+    return newDisc;
+  };
+
+  const updateStatementLine: AppContextValue['updateStatementLine'] = (id, patch) => {
+    setState((prev) => ({
+      ...prev,
+      insurerStatementLines: prev.insurerStatementLines.map((line) =>
+        line.id === id ? { ...line, ...patch } : line
+      ),
+    }));
+  };
+
+  const saveAccountReserve: AppContextValue['saveAccountReserve'] = (payload) => {
+    const today = formatToday();
+    if (payload.id) {
+      let updated: AccountReserve | null = null;
+      setState((prev) => {
+        const nextReserves = prev.accountReserves.map((res) => {
+          if (res.id !== payload.id) return res;
+          updated = {
+            ...res,
+            ...payload,
+            id: res.id,
+            createdAt: res.createdAt,
+            updatedAt: today,
+          };
+          return updated;
+        });
+        return {
+          ...prev,
+          accountReserves: nextReserves,
+          currentAccounts: prev.currentAccounts.map((acc) =>
+            acc.id === payload.accountId ? { ...acc, lastUpdated: today } : acc
+          ),
+        };
+      });
+      return (
+        updated ?? {
+          ...payload,
+          id: payload.id,
+          createdAt: today,
+          updatedAt: today,
+        }
+      );
+    }
+
+    const created: AccountReserve = {
+      ...payload,
+      id: `res-${Date.now()}`,
+      createdAt: today,
+      updatedAt: today,
+    };
+    setState((prev) => ({
+      ...prev,
+      accountReserves: [created, ...prev.accountReserves],
+      currentAccounts: prev.currentAccounts.map((acc) =>
+        acc.id === payload.accountId ? { ...acc, lastUpdated: today } : acc
+      ),
+    }));
+    return created;
+  };
+
+  const saveQuarterlyValidation: AppContextValue['saveQuarterlyValidation'] = (payload) => {
+    setState((prev) => {
+      const exists = prev.quarterlyValidations.some((v) => v.id === payload.id);
+      const nextValidations = exists
+        ? prev.quarterlyValidations.map((v) => (v.id === payload.id ? payload : v))
+        : [payload, ...prev.quarterlyValidations];
+
+      const unresolvedDisc = prev.reconciliationDiscrepancies.some(
+        (d) => d.accountId === payload.accountId && !d.resolved
+      );
+
+      const nextAccounts = prev.currentAccounts.map((acc) => {
+        if (acc.id !== payload.accountId) return acc;
+        let nextStatus = acc.status;
+        if (payload.status === 'Validé contradictoirement') {
+          nextStatus = 'Validé';
+        } else if (payload.status === 'Validé avec réserves') {
+          nextStatus = 'À jour';
+        } else if (
+          payload.status === 'Transmis à la compagnie' ||
+          payload.status === 'En attente de validation'
+        ) {
+          nextStatus = unresolvedDisc ? 'Écart constaté' : 'En attente de validation';
+        }
+        return {
+          ...acc,
+          lastUpdated: formatToday(),
+          companyRepresentative: payload.companyRepresentative || acc.companyRepresentative,
+          status: nextStatus,
+        };
+      });
+
+      return {
+        ...prev,
+        quarterlyValidations: nextValidations,
+        currentAccounts: nextAccounts,
+        activities: addActivity(prev, {
+          icon: 'description',
+          tone: 'success',
+          title: `Validation ${payload.quarter} · ${payload.company} (${payload.status})`,
+          meta: `Par ${prev.profile.firstName} ${prev.profile.lastName} · Aujourd'hui`,
+        }),
+      };
+    });
+  };
+
+  const updateAccountClosingDate: AppContextValue['updateAccountClosingDate'] = (
+    accountId,
+    closingDate
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      currentAccounts: prev.currentAccounts.map((acc) =>
+        acc.id === accountId ? { ...acc, closingDate } : acc
+      ),
+    }));
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -576,6 +968,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         markAllNotificationsRead,
         getClientName,
         getClientById,
+        addAccountOperation,
+        rectifyAccountOperation,
+        updateDiscrepancy,
+        addDiscrepancy,
+        updateStatementLine,
+        saveAccountReserve,
+        saveQuarterlyValidation,
+        updateAccountClosingDate,
       }}
     >
       {children}

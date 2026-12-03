@@ -13,6 +13,9 @@ import { ClaimsListPage } from './pages/ClaimsListPage';
 import { ClientDetailPage } from './pages/ClientDetailPage';
 import { ClientsListPage } from './pages/ClientsListPage';
 import { ContractsListPage } from './pages/ContractsListPage';
+import { CurrentAccountDetailPage } from './pages/CurrentAccountDetailPage';
+import { CurrentAccountReconciliationPage } from './pages/CurrentAccountReconciliationPage';
+import { CurrentAccountsListPage } from './pages/CurrentAccountsListPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeclareClaimPage } from './pages/DeclareClaimPage';
 import { DocumentsPage } from './pages/DocumentsPage';
@@ -53,6 +56,12 @@ const PageRouter: React.FC = () => {
         return <ClaimDetailPage />;
       case 'claim-update':
         return <UpdateClaimPage />;
+      case 'current-accounts':
+        return <CurrentAccountsListPage />;
+      case 'current-account-detail':
+        return <CurrentAccountDetailPage />;
+      case 'current-account-reconciliation':
+        return <CurrentAccountReconciliationPage />;
       case 'documents':
         return <DocumentsPage />;
       case 'reports':
