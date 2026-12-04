@@ -247,11 +247,34 @@ export function formatFcfa(amount: number): string {
   return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
 }
 
+function resolvePageFromPath(pathname: string, isAuthenticated: boolean): PageId {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath === '/login') {
+    return 'login';
+  }
+  if (cleanPath === '/app' || cleanPath.startsWith('/app/')) {
+    return isAuthenticated ? 'dashboard' : 'login';
+  }
+  return 'landing';
+}
+
+function syncBrowserUrl(nextPage: PageId): void {
+  if (typeof window === 'undefined') return;
+  const targetPath =
+    nextPage === 'landing' ? '/' : nextPage === 'login' ? '/login' : '/app';
+  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (currentPath !== targetPath) {
+    window.history.pushState({}, '', targetPath);
+  }
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(loadInitialState);
-  const [page, setPage] = useState<PageId>(() =>
-    loadInitialState().isAuthenticated ? 'dashboard' : 'login'
-  );
+  const [page, setPage] = useState<PageId>(() => {
+    const initial = loadInitialState();
+    if (typeof window === 'undefined') return 'landing';
+    return resolvePageFromPath(window.location.pathname, initial.isAuthenticated);
+  });
   const [navParams, setNavParams] = useState<NavigationParams>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -262,6 +285,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Ignore storage quota errors
     }
   }, [state]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = resolvePageFromPath(
+        window.location.pathname,
+        state.isAuthenticated
+      );
+      setPage(next);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [state.isAuthenticated]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -280,6 +315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const navigate = (nextPage: PageId, params: NavigationParams = {}) => {
     setPage(nextPage);
     setNavParams(params);
+    syncBrowserUrl(nextPage);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -287,12 +323,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({ ...prev, isAuthenticated: true }));
     setPage('dashboard');
     setNavParams({});
+    syncBrowserUrl('dashboard');
   };
 
   const logout = () => {
     setState((prev) => ({ ...prev, isAuthenticated: false }));
     setPage('login');
     setNavParams({});
+    syncBrowserUrl('login');
   };
 
   const addActivity = (

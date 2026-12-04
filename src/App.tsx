@@ -19,6 +19,7 @@ import { CurrentAccountsListPage } from './pages/CurrentAccountsListPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeclareClaimPage } from './pages/DeclareClaimPage';
 import { DocumentsPage } from './pages/DocumentsPage';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RenewalsPage } from './pages/RenewalsPage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -27,6 +28,10 @@ import { UpdateClaimPage } from './pages/UpdateClaimPage';
 
 const PageRouter: React.FC = () => {
   const { isAuthenticated, page } = useApp();
+
+  if (page === 'landing') {
+    return <LandingPage />;
+  }
 
   if (!isAuthenticated || page === 'login') {
     return <LoginPage />;
