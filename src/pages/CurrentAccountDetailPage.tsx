@@ -406,6 +406,16 @@ export const CurrentAccountDetailPage: React.FC = () => {
           </button>
           <button
             type="button"
+            onClick={() => navigate('bordereaux')}
+            className="inline-flex items-center gap-gutter-xs px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              receipt_long
+            </span>
+            <span>Bordereaux</span>
+          </button>
+          <button
+            type="button"
             onClick={() =>
               navigate('current-account-reconciliation', { accountId: account.id })
             }

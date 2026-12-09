@@ -8,6 +8,8 @@ import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { AddClientPage } from './pages/AddClientPage';
 import { AddContractPage } from './pages/AddContractPage';
+import { BordereauDetailPage } from './pages/BordereauDetailPage';
+import { BordereauxListPage } from './pages/BordereauxListPage';
 import { ClaimDetailPage } from './pages/ClaimDetailPage';
 import { ClaimsListPage } from './pages/ClaimsListPage';
 import { ClientDetailPage } from './pages/ClientDetailPage';
@@ -67,6 +69,10 @@ const PageRouter: React.FC = () => {
         return <CurrentAccountDetailPage />;
       case 'current-account-reconciliation':
         return <CurrentAccountReconciliationPage />;
+      case 'bordereaux':
+        return <BordereauxListPage />;
+      case 'bordereau-detail':
+        return <BordereauDetailPage />;
       case 'documents':
         return <DocumentsPage />;
       case 'reports':

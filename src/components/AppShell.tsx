@@ -57,6 +57,12 @@ const NAV_ITEMS: {
     icon: 'account_balance_wallet',
   },
   {
+    id: 'bordereaux',
+    matchPages: ['bordereaux', 'bordereau-detail'],
+    label: 'Bordereaux',
+    icon: 'receipt_long',
+  },
+  {
     id: 'documents',
     matchPages: ['documents'],
     label: 'Documents',

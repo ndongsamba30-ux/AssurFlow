@@ -43,6 +43,17 @@ import {
   SEED_QUARTERLY_VALIDATIONS,
   SEED_RECONCILIATION_DISCREPANCIES,
 } from '../data/comptesCourantsSeed';
+import {
+  Bordereau,
+  BordereauCategory,
+  BordereauLine,
+  CanonicalCompanyKey,
+  ContractDateReferenceRule,
+  generateNextBordereauReference,
+  getCanonicalCompanyInfo,
+  isDateInPeriod,
+  previewBordereauGeneration,
+} from '../utils/bordereaux';
 
 const STORAGE_KEY = 'assurflow_state_v1';
 
@@ -54,6 +65,8 @@ interface NavigationParams {
   initialTab?: string;
   accountId?: string;
   focusNewOperation?: boolean;
+  bordereauId?: string;
+  bordereauTab?: 'liste' | 'a-verifier' | 'ventilation';
 }
 
 interface PersistedState {
@@ -75,6 +88,7 @@ interface PersistedState {
   reconciliationDiscrepancies: ReconciliationDiscrepancy[];
   accountReserves: AccountReserve[];
   quarterlyValidations: QuarterlyValidation[];
+  bordereaux: Bordereau[];
 }
 
 interface AppContextValue extends PersistedState {
@@ -165,6 +179,28 @@ interface AppContextValue extends PersistedState {
   ) => AccountReserve;
   saveQuarterlyValidation: (payload: QuarterlyValidation) => void;
   updateAccountClosingDate: (accountId: string, closingDate: string) => void;
+  generateProvisionalBordereau: (payload: {
+    companyKey: CanonicalCompanyKey;
+    category: BordereauCategory;
+    periodLabel: string;
+    periodStart: string;
+    periodEnd: string;
+    dateReferenceRule: ContractDateReferenceRule;
+    observations?: string;
+  }) => { bordereau: Bordereau; reusedExisting: boolean };
+  refreshProvisionalBordereau: (bordereauId: string) => Bordereau | null;
+  validateBordereau: (bordereauId: string) => Bordereau | null;
+  cancelProvisionalBordereau: (bordereauId: string, reason: string) => Bordereau | null;
+  createComplementaryBordereau: (
+    parentBordereauId: string,
+    dateReferenceRule?: ContractDateReferenceRule
+  ) => Bordereau | null;
+  createRectifyingBordereau: (
+    targetBordereauId: string,
+    rectificationReason: string,
+    dateReferenceRule?: ContractDateReferenceRule
+  ) => Bordereau | null;
+  updateBordereauObservations: (bordereauId: string, observations: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -189,6 +225,7 @@ function getDefaultPersistedState(): PersistedState {
     reconciliationDiscrepancies: SEED_RECONCILIATION_DISCREPANCIES,
     accountReserves: SEED_ACCOUNT_RESERVES,
     quarterlyValidations: SEED_QUARTERLY_VALIDATIONS,
+    bordereaux: [],
   };
 }
 
@@ -233,6 +270,9 @@ function loadInitialState(): PersistedState {
         Array.isArray(parsed.quarterlyValidations) && parsed.quarterlyValidations.length
           ? parsed.quarterlyValidations
           : defaults.quarterlyValidations,
+      bordereaux: Array.isArray(parsed.bordereaux)
+        ? parsed.bordereaux
+        : defaults.bordereaux,
     };
   } catch {
     return getDefaultPersistedState();
@@ -974,6 +1014,507 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const computeDistinctPeriodLabels = (
+    lines: BordereauLine[],
+    periodLabel: string,
+    periodStart: string,
+    periodEnd: string,
+    hasAttachedAccount: boolean
+  ): { contractPeriodLabel?: string; accountingPeriodLabel?: string } => {
+    const outsideMonths = new Set<string>();
+    for (const line of lines) {
+      if (line.contractDate && !isDateInPeriod(line.contractDate, periodStart, periodEnd)) {
+        outsideMonths.add(line.contractDate.slice(3));
+      }
+      for (const item of line.contractBreakdown) {
+        if (item.contractDate && !isDateInPeriod(item.contractDate, periodStart, periodEnd)) {
+          outsideMonths.add(item.contractDate.slice(3));
+        }
+      }
+    }
+    if (outsideMonths.size > 0) {
+      return {
+        contractPeriodLabel: `${periodLabel} (inclut contrats ${Array.from(outsideMonths).join(', ')})`,
+        accountingPeriodLabel: periodLabel,
+      };
+    }
+    return {
+      contractPeriodLabel: periodLabel,
+      accountingPeriodLabel: hasAttachedAccount ? periodLabel : undefined,
+    };
+  };
+
+  const generateProvisionalBordereau: AppContextValue['generateProvisionalBordereau'] = (
+    payload
+  ) => {
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const today = formatToday();
+    const preview = previewBordereauGeneration({
+      companyKey: payload.companyKey,
+      category: payload.category,
+      periodLabel: payload.periodLabel,
+      periodStart: payload.periodStart,
+      periodEnd: payload.periodEnd,
+      dateReferenceRule: payload.dateReferenceRule,
+      nature: 'Principal',
+      contracts: state.contracts,
+      clients: state.clients,
+      claims: state.claims,
+      currentAccounts: state.currentAccounts,
+      currentAccountOperations: state.currentAccountOperations,
+      existingBordereaux: state.bordereaux,
+      accountReserves: state.accountReserves,
+    });
+
+    if (preview.existingProvisionalForScope) {
+      const existing = preview.existingProvisionalForScope;
+      const refreshed = previewBordereauGeneration({
+        companyKey: payload.companyKey,
+        category: payload.category,
+        periodLabel: payload.periodLabel,
+        periodStart: payload.periodStart,
+        periodEnd: payload.periodEnd,
+        dateReferenceRule: payload.dateReferenceRule,
+        nature: existing.nature,
+        excludeBordereauId: existing.id,
+        contracts: state.contracts,
+        clients: state.clients,
+        claims: state.claims,
+        currentAccounts: state.currentAccounts,
+        currentAccountOperations: state.currentAccountOperations,
+        existingBordereaux: state.bordereaux,
+        accountReserves: state.accountReserves,
+      });
+
+      const periodLabels = computeDistinctPeriodLabels(
+        refreshed.lines,
+        payload.periodLabel,
+        payload.periodStart,
+        payload.periodEnd,
+        refreshed.hasAttachedCurrentAccount
+      );
+
+      const updated: Bordereau = {
+        ...existing,
+        accountId: refreshed.accountId,
+        hasAttachedCurrentAccount: refreshed.hasAttachedCurrentAccount,
+        dateReferenceRule:
+          payload.category === 'Règlements' ? 'operationDate' : payload.dateReferenceRule,
+        contractPeriodLabel: periodLabels.contractPeriodLabel,
+        accountingPeriodLabel: periodLabels.accountingPeriodLabel,
+        lines: refreshed.lines,
+        totals: refreshed.totals,
+        anomalies: refreshed.anomalies,
+        ventilationGaps: refreshed.ventilationGaps,
+        reservesSummary: refreshed.reservesSummary,
+        alreadyAssignedItems: refreshed.alreadyAssignedItems,
+        updatedAt: today,
+        observations: payload.observations?.trim() || existing.observations,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        bordereaux: prev.bordereaux.map((b) => (b.id === existing.id ? updated : b)),
+      }));
+
+      return { bordereau: updated, reusedExisting: true };
+    }
+
+    const reference = generateNextBordereauReference(
+      state.bordereaux,
+      payload.category,
+      payload.companyKey,
+      payload.periodStart,
+      'Principal'
+    );
+    const companyInfo = getCanonicalCompanyInfo(payload.companyKey);
+    const periodLabels = computeDistinctPeriodLabels(
+      preview.lines,
+      payload.periodLabel,
+      payload.periodStart,
+      payload.periodEnd,
+      preview.hasAttachedCurrentAccount
+    );
+
+    const created: Bordereau = {
+      id: `brd-${Date.now()}`,
+      reference,
+      category: payload.category,
+      nature: 'Principal',
+      status: 'Provisoire',
+      companyKey: payload.companyKey,
+      companyLabel: companyInfo.displayName,
+      accountId: preview.accountId,
+      hasAttachedCurrentAccount: preview.hasAttachedCurrentAccount,
+      periodLabel: payload.periodLabel,
+      periodStart: payload.periodStart,
+      periodEnd: payload.periodEnd,
+      contractPeriodLabel: periodLabels.contractPeriodLabel,
+      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
+      dateReferenceRule:
+        payload.category === 'Règlements' ? 'operationDate' : payload.dateReferenceRule,
+      lines: preview.lines,
+      totals: preview.totals,
+      anomalies: preview.anomalies,
+      ventilationGaps: preview.ventilationGaps,
+      reservesSummary: preview.reservesSummary,
+      alreadyAssignedItems: preview.alreadyAssignedItems,
+      createdAt: today,
+      createdBy: author,
+      updatedAt: today,
+      observations: payload.observations?.trim() || '',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      bordereaux: [created, ...prev.bordereaux],
+      activities: addActivity(prev, {
+        icon: 'description',
+        tone: 'info',
+        title: `Bordereau provisoire généré : ${created.reference}`,
+        meta: `${created.companyLabel} · ${created.category} · Par ${author}`,
+      }),
+    }));
+
+    return { bordereau: created, reusedExisting: false };
+  };
+
+  const refreshProvisionalBordereau: AppContextValue['refreshProvisionalBordereau'] = (
+    bordereauId
+  ) => {
+    const target = state.bordereaux.find((b) => b.id === bordereauId);
+    if (!target || target.status !== 'Provisoire') return null;
+
+    const rule: ContractDateReferenceRule =
+      target.dateReferenceRule === 'startDate' ? 'startDate' : 'subscriptionDate';
+
+    const refreshed = previewBordereauGeneration({
+      companyKey: target.companyKey,
+      category: target.category,
+      periodLabel: target.periodLabel,
+      periodStart: target.periodStart,
+      periodEnd: target.periodEnd,
+      dateReferenceRule: rule,
+      nature: target.nature,
+      parentBordereauId: target.parentBordereauId,
+      rectifiesBordereauId: target.rectifiesBordereauId,
+      excludeBordereauId: target.id,
+      contracts: state.contracts,
+      clients: state.clients,
+      claims: state.claims,
+      currentAccounts: state.currentAccounts,
+      currentAccountOperations: state.currentAccountOperations,
+      existingBordereaux: state.bordereaux,
+      accountReserves: state.accountReserves,
+    });
+
+    const periodLabels = computeDistinctPeriodLabels(
+      refreshed.lines,
+      target.periodLabel,
+      target.periodStart,
+      target.periodEnd,
+      refreshed.hasAttachedCurrentAccount
+    );
+
+    const updated: Bordereau = {
+      ...target,
+      accountId: refreshed.accountId,
+      hasAttachedCurrentAccount: refreshed.hasAttachedCurrentAccount,
+      contractPeriodLabel: periodLabels.contractPeriodLabel,
+      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
+      lines: refreshed.lines,
+      totals: refreshed.totals,
+      anomalies: refreshed.anomalies,
+      ventilationGaps: refreshed.ventilationGaps,
+      reservesSummary: refreshed.reservesSummary,
+      alreadyAssignedItems: refreshed.alreadyAssignedItems,
+      updatedAt: formatToday(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      bordereaux: prev.bordereaux.map((b) => (b.id === target.id ? updated : b)),
+    }));
+
+    return updated;
+  };
+
+  const validateBordereau: AppContextValue['validateBordereau'] = (bordereauId) => {
+    const target = state.bordereaux.find((b) => b.id === bordereauId);
+    if (!target || target.status !== 'Provisoire') return null;
+
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const today = formatToday();
+    const snapshot = JSON.parse(
+      JSON.stringify({
+        lines: target.lines,
+        totals: target.totals,
+        anomalies: target.anomalies,
+        ventilationGaps: target.ventilationGaps,
+        reservesSummary: target.reservesSummary,
+        capturedAt: today,
+        capturedBy: author,
+      })
+    );
+
+    const validated: Bordereau = {
+      ...target,
+      status: 'Validé',
+      validatedSnapshot: snapshot,
+      validatedAt: today,
+      validatedBy: author,
+      updatedAt: today,
+    };
+
+    // Ne jamais créer d'opération comptable dans currentAccountOperations lors de la validation
+    setState((prev) => ({
+      ...prev,
+      bordereaux: prev.bordereaux.map((b) => (b.id === target.id ? validated : b)),
+      activities: addActivity(prev, {
+        icon: 'description',
+        tone: 'success',
+        title: `Bordereau validé : ${validated.reference}`,
+        meta: `${validated.companyLabel} · ${validated.category} · Par ${author}`,
+      }),
+    }));
+
+    return validated;
+  };
+
+  const cancelProvisionalBordereau: AppContextValue['cancelProvisionalBordereau'] = (
+    bordereauId,
+    reason
+  ) => {
+    const target = state.bordereaux.find((b) => b.id === bordereauId);
+    if (!target || target.status !== 'Provisoire') return null;
+
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const today = formatToday();
+    const cancelled: Bordereau = {
+      ...target,
+      status: 'Annulé',
+      cancelledAt: today,
+      cancelledBy: author,
+      cancellationReason: reason.trim() || 'Annulation manuelle du bordereau provisoire',
+      updatedAt: today,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      bordereaux: prev.bordereaux.map((b) => (b.id === target.id ? cancelled : b)),
+      activities: addActivity(prev, {
+        icon: 'sync',
+        tone: 'warning',
+        title: `Bordereau provisoire annulé : ${cancelled.reference}`,
+        meta: `Sources libérées · Par ${author}`,
+      }),
+    }));
+
+    return cancelled;
+  };
+
+  const createComplementaryBordereau: AppContextValue['createComplementaryBordereau'] = (
+    parentBordereauId,
+    dateReferenceRule
+  ) => {
+    const parent = state.bordereaux.find((b) => b.id === parentBordereauId);
+    if (!parent || parent.status !== 'Validé') return null;
+
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const today = formatToday();
+    const rule: ContractDateReferenceRule =
+      dateReferenceRule ??
+      (parent.dateReferenceRule === 'startDate' ? 'startDate' : 'subscriptionDate');
+
+    const preview = previewBordereauGeneration({
+      companyKey: parent.companyKey,
+      category: parent.category,
+      periodLabel: parent.periodLabel,
+      periodStart: parent.periodStart,
+      periodEnd: parent.periodEnd,
+      dateReferenceRule: rule,
+      nature: 'Complémentaire',
+      parentBordereauId: parent.id,
+      contracts: state.contracts,
+      clients: state.clients,
+      claims: state.claims,
+      currentAccounts: state.currentAccounts,
+      currentAccountOperations: state.currentAccountOperations,
+      existingBordereaux: state.bordereaux,
+      accountReserves: state.accountReserves,
+    });
+
+    const reference = generateNextBordereauReference(
+      state.bordereaux,
+      parent.category,
+      parent.companyKey,
+      parent.periodStart,
+      'Complémentaire',
+      parent.reference
+    );
+
+    const periodLabels = computeDistinctPeriodLabels(
+      preview.lines,
+      parent.periodLabel,
+      parent.periodStart,
+      parent.periodEnd,
+      preview.hasAttachedCurrentAccount
+    );
+
+    const created: Bordereau = {
+      id: `brd-comp-${Date.now()}`,
+      reference,
+      category: parent.category,
+      nature: 'Complémentaire',
+      status: 'Provisoire',
+      companyKey: parent.companyKey,
+      companyLabel: parent.companyLabel,
+      accountId: preview.accountId,
+      hasAttachedCurrentAccount: preview.hasAttachedCurrentAccount,
+      periodLabel: parent.periodLabel,
+      periodStart: parent.periodStart,
+      periodEnd: parent.periodEnd,
+      contractPeriodLabel: periodLabels.contractPeriodLabel,
+      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
+      dateReferenceRule:
+        parent.category === 'Règlements' ? 'operationDate' : rule,
+      parentBordereauId: parent.id,
+      parentBordereauRef: parent.reference,
+      lines: preview.lines,
+      totals: preview.totals,
+      anomalies: preview.anomalies,
+      ventilationGaps: preview.ventilationGaps,
+      reservesSummary: preview.reservesSummary,
+      alreadyAssignedItems: preview.alreadyAssignedItems,
+      createdAt: today,
+      createdBy: author,
+      updatedAt: today,
+      observations: `Bordereau complémentaire rattaché à ${parent.reference}`,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      bordereaux: [created, ...prev.bordereaux],
+      activities: addActivity(prev, {
+        icon: 'description',
+        tone: 'info',
+        title: `Bordereau complémentaire créé : ${created.reference}`,
+        meta: `Complète ${parent.reference} · Par ${author}`,
+      }),
+    }));
+
+    return created;
+  };
+
+  const createRectifyingBordereau: AppContextValue['createRectifyingBordereau'] = (
+    targetBordereauId,
+    rectificationReason,
+    dateReferenceRule
+  ) => {
+    const target = state.bordereaux.find((b) => b.id === targetBordereauId);
+    if (!target || target.status !== 'Validé') return null;
+
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+    const today = formatToday();
+    const rule: ContractDateReferenceRule =
+      dateReferenceRule ??
+      (target.dateReferenceRule === 'startDate' ? 'startDate' : 'subscriptionDate');
+
+    const preview = previewBordereauGeneration({
+      companyKey: target.companyKey,
+      category: target.category,
+      periodLabel: target.periodLabel,
+      periodStart: target.periodStart,
+      periodEnd: target.periodEnd,
+      dateReferenceRule: rule,
+      nature: 'Rectificatif',
+      rectifiesBordereauId: target.id,
+      contracts: state.contracts,
+      clients: state.clients,
+      claims: state.claims,
+      currentAccounts: state.currentAccounts,
+      currentAccountOperations: state.currentAccountOperations,
+      existingBordereaux: state.bordereaux,
+      accountReserves: state.accountReserves,
+    });
+
+    const reference = generateNextBordereauReference(
+      state.bordereaux,
+      target.category,
+      target.companyKey,
+      target.periodStart,
+      'Rectificatif',
+      target.reference
+    );
+
+    const periodLabels = computeDistinctPeriodLabels(
+      preview.lines,
+      target.periodLabel,
+      target.periodStart,
+      target.periodEnd,
+      preview.hasAttachedCurrentAccount
+    );
+
+    const created: Bordereau = {
+      id: `brd-rect-${Date.now()}`,
+      reference,
+      category: target.category,
+      nature: 'Rectificatif',
+      status: 'Provisoire',
+      companyKey: target.companyKey,
+      companyLabel: target.companyLabel,
+      accountId: preview.accountId,
+      hasAttachedCurrentAccount: preview.hasAttachedCurrentAccount,
+      periodLabel: target.periodLabel,
+      periodStart: target.periodStart,
+      periodEnd: target.periodEnd,
+      contractPeriodLabel: periodLabels.contractPeriodLabel,
+      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
+      dateReferenceRule:
+        target.category === 'Règlements' ? 'operationDate' : rule,
+      rectifiesBordereauId: target.id,
+      rectifiesBordereauRef: target.reference,
+      rectificationReason: rectificationReason.trim() || `Rectification de ${target.reference}`,
+      lines: preview.lines,
+      totals: preview.totals,
+      anomalies: preview.anomalies,
+      ventilationGaps: preview.ventilationGaps,
+      reservesSummary: preview.reservesSummary,
+      alreadyAssignedItems: preview.alreadyAssignedItems,
+      createdAt: today,
+      createdBy: author,
+      updatedAt: today,
+      observations: rectificationReason.trim() || `Rectificatif de ${target.reference}`,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      bordereaux: [created, ...prev.bordereaux],
+      activities: addActivity(prev, {
+        icon: 'sync',
+        tone: 'info',
+        title: `Bordereau rectificatif créé : ${created.reference}`,
+        meta: `Rectifie ${target.reference} · Par ${author}`,
+      }),
+    }));
+
+    return created;
+  };
+
+  const updateBordereauObservations: AppContextValue['updateBordereauObservations'] = (
+    bordereauId,
+    observations
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      bordereaux: prev.bordereaux.map((b) =>
+        b.id === bordereauId && b.status === 'Provisoire'
+          ? { ...b, observations, updatedAt: formatToday() }
+          : b
+      ),
+    }));
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1014,6 +1555,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveAccountReserve,
         saveQuarterlyValidation,
         updateAccountClosingDate,
+        generateProvisionalBordereau,
+        refreshProvisionalBordereau,
+        validateBordereau,
+        cancelProvisionalBordereau,
+        createComplementaryBordereau,
+        createRectifyingBordereau,
+        updateBordereauObservations,
       }}
     >
       {children}

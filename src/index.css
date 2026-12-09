@@ -153,10 +153,23 @@
   vertical-align: middle;
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
   aside,
   header,
   .no-print {
     display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
   }
 }

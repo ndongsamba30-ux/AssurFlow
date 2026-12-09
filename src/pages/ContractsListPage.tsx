@@ -1,8 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ContractStatusBadge } from '../components/StatusBadge';
 import { formatFcfa, useApp } from '../context/AppContext';
 import { SEED_CONTRACTS } from '../data/seedData';
-import { Contract, ContractStatus, ContractType, InsuranceCompany } from '../types';
+import {
+  Contract,
+  ContractEmissionMode,
+  ContractStatus,
+  ContractType,
+  InsuranceCompany,
+} from '../types';
+import {
+  calculateContractCommission,
+  formatRatePercent,
+  getReferenceCommissionRate,
+  hasStructuredFinancials,
+  parseFcfaInput,
+  parseRateInput,
+  resolveCommissionRateSource,
+} from '../utils/contractFinancials';
 
 export const ContractsListPage: React.FC = () => {
   const {
@@ -28,8 +43,23 @@ export const ContractsListPage: React.FC = () => {
   );
   const [editContract, setEditContract] = useState<Contract | null>(null);
   const [editStatus, setEditStatus] = useState<ContractStatus>('Actif');
-  const [editPremium, setEditPremium] = useState('');
+  const [editType, setEditType] = useState<ContractType>('Automobile');
+  const [editEmissionMode, setEditEmissionMode] = useState<ContractEmissionMode | ''>('');
   const [editEndDate, setEditEndDate] = useState('');
+  const [editNetPremium, setEditNetPremium] = useState('');
+  const [editAccessories, setEditAccessories] = useState('');
+  const [editTtcPremium, setEditTtcPremium] = useState('');
+  const [editCommissionRate, setEditCommissionRate] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (navParams.contractId) {
+      const target = contracts.find((c) => c.id === navParams.contractId);
+      if (target) {
+        setConsultContract(target);
+      }
+    }
+  }, [navParams.contractId, contracts]);
 
   const delta = contracts.length - SEED_CONTRACTS.length;
   const totalCount = 330 + delta;
@@ -78,18 +108,87 @@ export const ContractsListPage: React.FC = () => {
   const openEdit = (ct: Contract) => {
     setEditContract(ct);
     setEditStatus(ct.status);
-    setEditPremium(String(ct.premiumFcfa));
+    setEditType(ct.type);
+    setEditEmissionMode(ct.emissionMode ?? '');
     setEditEndDate(ct.endDate);
+    setEditNetPremium(ct.netPremiumFcfa != null ? String(ct.netPremiumFcfa) : '');
+    setEditAccessories(ct.accessoriesFcfa != null ? String(ct.accessoriesFcfa) : '');
+    setEditTtcPremium(ct.ttcPremiumFcfa != null ? String(ct.ttcPremiumFcfa) : '');
+    setEditCommissionRate(
+      ct.commissionRatePercent != null ? String(ct.commissionRatePercent) : ''
+    );
+    setEditError(null);
   };
+
+  const parsedEditNet = useMemo(() => parseFcfaInput(editNetPremium), [editNetPremium]);
+  const parsedEditAcc = useMemo(() => parseFcfaInput(editAccessories), [editAccessories]);
+  const parsedEditTtc = useMemo(() => parseFcfaInput(editTtcPremium), [editTtcPremium]);
+  const parsedEditRate = useMemo(
+    () => parseRateInput(editCommissionRate),
+    [editCommissionRate]
+  );
+  const editComputedCommission = useMemo(
+    () => calculateContractCommission(parsedEditNet, parsedEditAcc, parsedEditRate),
+    [parsedEditNet, parsedEditAcc, parsedEditRate]
+  );
+  const editReferenceRate = useMemo(() => getReferenceCommissionRate(editType), [editType]);
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editContract) return;
-    const numeric = Number(editPremium.replace(/\s+/g, '')) || editContract.premiumFcfa;
+    setEditError(null);
+
+    const hasInvalidNet = editNetPremium.trim() !== '' && parsedEditNet === null;
+    const hasInvalidAcc = editAccessories.trim() !== '' && parsedEditAcc === null;
+    const hasInvalidTtc = editTtcPremium.trim() !== '' && parsedEditTtc === null;
+    const hasInvalidRate = editCommissionRate.trim() !== '' && parsedEditRate === null;
+
+    if (hasInvalidNet || hasInvalidAcc || hasInvalidTtc || hasInvalidRate) {
+      setEditError(
+        'Vérifiez les valeurs saisies : montants positifs ou nuls en FCFA et taux entre 0 et 100 %.'
+      );
+      return;
+    }
+
+    const anyFinancialEntered =
+      parsedEditNet !== null ||
+      parsedEditAcc !== null ||
+      parsedEditTtc !== null ||
+      parsedEditRate !== null;
+
+    const allFourFinancialsComplete =
+      parsedEditNet !== null &&
+      parsedEditAcc !== null &&
+      parsedEditTtc !== null &&
+      parsedEditRate !== null;
+
+    if (!anyFinancialEntered && !hasStructuredFinancials(editContract)) {
+      updateContract(editContract.id, {
+        status: editStatus,
+        type: editType,
+        emissionMode: editEmissionMode || undefined,
+        endDate: editEndDate.trim() || editContract.endDate,
+      });
+      showToast(`Contrat ${editContract.reference} mis à jour.`);
+      setEditContract(null);
+      return;
+    }
+
     updateContract(editContract.id, {
       status: editStatus,
-      premiumFcfa: numeric,
+      type: editType,
+      emissionMode: editEmissionMode || undefined,
       endDate: editEndDate.trim() || editContract.endDate,
+      netPremiumFcfa: parsedEditNet ?? null,
+      accessoriesFcfa: parsedEditAcc ?? null,
+      ttcPremiumFcfa: parsedEditTtc ?? null,
+      commissionRatePercent: parsedEditRate ?? null,
+      commissionRateSource: resolveCommissionRateSource(editType, parsedEditRate),
+      commissionAmountFcfa: editComputedCommission ?? null,
+      financialVerified: allFourFinancialsComplete
+        ? true
+        : editContract.financialVerified,
+      premiumFcfa: parsedEditTtc ?? parsedEditNet ?? editContract.premiumFcfa,
     });
     showToast(`Contrat ${editContract.reference} mis à jour.`);
     setEditContract(null);
@@ -320,6 +419,9 @@ export const ContractsListPage: React.FC = () => {
                     Prime (FCFA)
                   </th>
                   <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
+                    Commission
+                  </th>
+                  <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
                     Statut
                   </th>
                   <th className="px-gutter-md lg:px-gutter-lg py-3 text-right font-label text-label-md text-light-on-surface-variant">
@@ -364,7 +466,44 @@ export const ContractsListPage: React.FC = () => {
                       {ct.endDate}
                     </td>
                     <td className="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface tabular-nums">
-                      {formatFcfa(ct.premiumFcfa)}
+                      {ct.ttcPremiumFcfa != null ? (
+                        <div className="flex flex-col">
+                          <span>{formatFcfa(ct.ttcPremiumFcfa)}</span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant">
+                            Prime TTC
+                          </span>
+                        </div>
+                      ) : ct.netPremiumFcfa != null ? (
+                        <div className="flex flex-col">
+                          <span>{formatFcfa(ct.netPremiumFcfa)}</span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant">
+                            Prime nette
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col">
+                          <span>{formatFcfa(ct.premiumFcfa)}</span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant">
+                            Montant enregistré
+                          </span>
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface tabular-nums">
+                      {ct.commissionAmountFcfa != null ? (
+                        <div className="flex flex-col">
+                          <span className="text-light-primary font-label">
+                            {formatFcfa(ct.commissionAmountFcfa)}
+                          </span>
+                          {ct.commissionRatePercent != null && (
+                            <span className="font-body text-body-sm text-light-on-surface-variant">
+                              Taux {formatRatePercent(ct.commissionRatePercent)}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-light-on-surface-variant">—</span>
+                      )}
                     </td>
                     <td className="px-gutter-md py-3.5">
                       <ContractStatusBadge status={ct.status} />
@@ -460,7 +599,7 @@ export const ContractsListPage: React.FC = () => {
       {/* Consult Contract Modal */}
       {consultContract && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md">
-          <div className="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-md">
             <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
               <div>
                 <h2 className="font-headline text-title-lg text-light-on-surface">
@@ -481,36 +620,157 @@ export const ContractsListPage: React.FC = () => {
             </div>
             <div className="p-gutter-lg flex flex-col gap-gutter-md">
               <dl className="divide-y divide-light-outline-variant border border-light-outline-variant rounded-md">
-                <div className="px-4 py-2.5 flex justify-between">
+                <div className="px-4 py-2.5 flex justify-between gap-4">
                   <dt className="font-label text-label-md text-light-on-surface-variant">Type</dt>
-                  <dd className="font-body text-body-md text-light-on-surface">{consultContract.type}</dd>
+                  <dd className="font-body text-body-md text-light-on-surface">
+                    {consultContract.type}
+                  </dd>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between">
+                <div className="px-4 py-2.5 flex justify-between gap-4">
+                  <dt className="font-label text-label-md text-light-on-surface-variant">
+                    Mode d&apos;émission
+                  </dt>
+                  <dd className="font-body text-body-md text-light-on-surface">
+                    {consultContract.emissionMode ?? 'Non renseigné (historique)'}
+                  </dd>
+                </div>
+                <div className="px-4 py-2.5 flex justify-between gap-4">
                   <dt className="font-label text-label-md text-light-on-surface-variant">Période</dt>
                   <dd className="font-body text-body-md text-light-on-surface tabular-nums">
                     {consultContract.startDate} → {consultContract.endDate}
                   </dd>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between">
-                  <dt className="font-label text-label-md text-light-on-surface-variant">Prime annuelle</dt>
-                  <dd className="font-title text-title-sm text-light-on-surface tabular-nums">
-                    {formatFcfa(consultContract.premiumFcfa)}
-                  </dd>
-                </div>
-                <div className="px-4 py-2.5 flex justify-between">
+                <div className="px-4 py-2.5 flex justify-between gap-4">
                   <dt className="font-label text-label-md text-light-on-surface-variant">Paiement</dt>
                   <dd className="font-body text-body-md text-light-on-surface">
                     {consultContract.paymentMethod ?? 'Virement bancaire'}
                   </dd>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between">
-                  <dt className="font-label text-label-md text-light-on-surface-variant">Garanties / Détails</dt>
-                  <dd className="font-body text-body-md text-light-on-surface">
+                <div className="px-4 py-2.5 flex justify-between gap-4">
+                  <dt className="font-label text-label-md text-light-on-surface-variant">
+                    Garanties / Détails
+                  </dt>
+                  <dd className="font-body text-body-md text-light-on-surface text-right">
                     {consultContract.additionalInfo || 'Conditions standard'}
                   </dd>
                 </div>
               </dl>
-              <div className="flex justify-end gap-gutter-sm">
+
+              {/* Détail financier du contrat */}
+              <div className="flex flex-col gap-2">
+                <h3 className="font-headline text-title-sm text-light-on-surface">
+                  Informations financières et commission
+                </h3>
+                {hasStructuredFinancials(consultContract) ? (
+                  <>
+                    <dl className="divide-y divide-light-outline-variant border border-light-outline-variant rounded-md">
+                      <div className="px-4 py-2.5 flex justify-between gap-4">
+                        <dt className="font-label text-label-md text-light-on-surface-variant">
+                          Prime nette
+                        </dt>
+                        <dd className="font-body text-body-md text-light-on-surface tabular-nums">
+                          {consultContract.netPremiumFcfa != null
+                            ? formatFcfa(consultContract.netPremiumFcfa)
+                            : 'Non renseignée'}
+                        </dd>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between gap-4">
+                        <dt className="font-label text-label-md text-light-on-surface-variant">
+                          Accessoires
+                        </dt>
+                        <dd className="font-body text-body-md text-light-on-surface tabular-nums">
+                          {consultContract.accessoriesFcfa != null
+                            ? formatFcfa(consultContract.accessoriesFcfa)
+                            : 'Non renseignés'}
+                        </dd>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between gap-4">
+                        <dt className="font-label text-label-md text-light-on-surface-variant">
+                          Prime TTC
+                        </dt>
+                        <dd className="font-title text-title-sm text-light-on-surface tabular-nums">
+                          {consultContract.ttcPremiumFcfa != null
+                            ? formatFcfa(consultContract.ttcPremiumFcfa)
+                            : 'Non renseignée'}
+                        </dd>
+                      </div>
+                      <div className="px-4 py-2.5 flex justify-between gap-4">
+                        <dt className="font-label text-label-md text-light-on-surface-variant">
+                          Taux de commission
+                        </dt>
+                        <dd className="font-body text-body-md text-light-on-surface tabular-nums text-right">
+                          {consultContract.commissionRatePercent != null ? (
+                            <>
+                              <span>{formatRatePercent(consultContract.commissionRatePercent)}</span>
+                              {consultContract.commissionRateSource && (
+                                <span className="block font-body text-body-sm text-light-on-surface-variant">
+                                  {consultContract.commissionRateSource}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            'Non renseigné'
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {(() => {
+                      const commission =
+                        consultContract.commissionAmountFcfa ??
+                        calculateContractCommission(
+                          consultContract.netPremiumFcfa,
+                          consultContract.accessoriesFcfa,
+                          consultContract.commissionRatePercent
+                        );
+                      return (
+                        <div className="p-3 rounded-md bg-light-surface border border-light-outline-variant flex items-center justify-between gap-4">
+                          <div>
+                            <p className="font-label text-label-md text-light-on-surface">
+                              Commission calculée (rémunération cabinet)
+                            </p>
+                            <p className="font-body text-body-sm text-light-on-surface-variant">
+                              (Prime nette + Accessoires) × Taux · Distincte de la prime TTC
+                            </p>
+                          </div>
+                          <span className="font-headline text-title-md text-light-primary tabular-nums text-right shrink-0">
+                            {commission !== null ? formatFcfa(commission) : 'Non calculée'}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </>
+                ) : (
+                  <div className="rounded-md border border-light-outline-variant bg-light-surface p-4 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-label text-label-md text-light-on-surface-variant">
+                        Montant enregistré (nature non précisée)
+                      </span>
+                      <span className="font-title text-title-sm text-light-on-surface tabular-nums">
+                        {formatFcfa(consultContract.premiumFcfa)}
+                      </span>
+                    </div>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Ancien contrat : ce montant historique n&apos;a pas été requalifié en prime
+                      nette ou en prime TTC. Utilisez « Modifier » pour saisir la ventilation
+                      financière et calculer la commission.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = consultContract;
+                    setConsultContract(null);
+                    openEdit(target);
+                  }}
+                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low"
+                >
+                  Modifier
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -518,7 +778,7 @@ export const ContractsListPage: React.FC = () => {
                     setConsultContract(null);
                     navigate('client-detail', { clientId: cid });
                   }}
-                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface"
+                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low"
                 >
                   Fiche client
                 </button>
@@ -538,11 +798,16 @@ export const ContractsListPage: React.FC = () => {
       {/* Edit Contract Modal */}
       {editContract && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md">
-          <div className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-md">
             <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
-              <h2 className="font-headline text-title-lg text-light-on-surface">
-                Modifier {editContract.reference}
-              </h2>
+              <div>
+                <h2 className="font-headline text-title-lg text-light-on-surface">
+                  Modifier {editContract.reference}
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {getClientName(editContract.clientId)} · {editContract.company}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setEditContract(null)}
@@ -552,42 +817,184 @@ export const ContractsListPage: React.FC = () => {
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
-            <form onSubmit={handleSaveEdit} className="p-gutter-lg flex flex-col gap-gutter-md">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface">Statut</span>
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value as ContractStatus)}
-                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+            <form onSubmit={handleSaveEdit} className="p-gutter-lg flex flex-col gap-gutter-md" noValidate>
+              {editError && (
+                <div
+                  role="alert"
+                  className="rounded p-3 border bg-light-error-container border-light-error/30 text-light-on-error-container font-body text-body-sm"
                 >
-                  <option value="Actif">Actif</option>
-                  <option value="À renouveler">À renouveler</option>
-                  <option value="Expiré">Expiré</option>
-                  <option value="Suspendu">Suspendu</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface">
-                  Date d&apos;échéance
-                </span>
-                <input
-                  type="text"
-                  value={editEndDate}
-                  onChange={(e) => setEditEndDate(e.target.value)}
-                  className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
-                />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface">
-                  Montant de la prime (FCFA)
-                </span>
-                <input
-                  type="text"
-                  value={editPremium}
-                  onChange={(e) => setEditPremium(e.target.value)}
-                  className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
-                />
-              </label>
+                  {editError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">Statut</span>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as ContractStatus)}
+                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                  >
+                    <option value="Actif">Actif</option>
+                    <option value="À renouveler">À renouveler</option>
+                    <option value="Expiré">Expiré</option>
+                    <option value="Suspendu">Suspendu</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Type d&apos;assurance
+                  </span>
+                  <select
+                    value={editType}
+                    onChange={(e) => setEditType(e.target.value as ContractType)}
+                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                  >
+                    <option value="Automobile">Automobile</option>
+                    <option value="Santé">Santé</option>
+                    <option value="Habitation">Habitation</option>
+                    <option value="Multirisque pro">Multirisque pro</option>
+                    <option value="Responsabilité civile">Responsabilité civile</option>
+                    <option value="Autre">Autre</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Mode d&apos;émission
+                  </span>
+                  <select
+                    value={editEmissionMode}
+                    onChange={(e) =>
+                      setEditEmissionMode(e.target.value as ContractEmissionMode | '')
+                    }
+                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                  >
+                    <option value="">Non renseigné (historique)</option>
+                    <option value="Comptant">Comptant</option>
+                    <option value="À terme">À terme</option>
+                    <option value="À qualifier">À qualifier</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Date d&apos;échéance
+                  </span>
+                  <input
+                    type="text"
+                    value={editEndDate}
+                    onChange={(e) => setEditEndDate(e.target.value)}
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </label>
+              </div>
+
+              {!hasStructuredFinancials(editContract) && (
+                <div className="p-3 rounded bg-light-surface border border-light-outline-variant">
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Montant historique conservé (nature non précisée) :{' '}
+                    <span className="font-label text-light-on-surface tabular-nums">
+                      {formatFcfa(editContract.premiumFcfa)}
+                    </span>
+                    . Renseignez les champs ci-dessous pour détailler les composantes financières.
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Prime nette (FCFA)
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={editNetPremium}
+                    onChange={(e) => setEditNetPremium(e.target.value)}
+                    placeholder="Ex. 500 000"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Accessoires (FCFA)
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={editAccessories}
+                    onChange={(e) => setEditAccessories(e.target.value)}
+                    placeholder="Ex. 15 000"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Prime TTC (FCFA)
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={editTtcPremium}
+                    onChange={(e) => setEditTtcPremium(e.target.value)}
+                    placeholder="Saisie compagnie"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm items-start">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="edit-commission-rate"
+                      className="font-label text-label-md text-light-on-surface"
+                    >
+                      Taux de commission (%)
+                    </label>
+                    {editReferenceRate !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setEditCommissionRate(String(editReferenceRate))}
+                        className="font-label text-label-sm text-light-secondary hover:underline"
+                      >
+                        Réf. IG ({formatRatePercent(editReferenceRate)})
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="edit-commission-rate"
+                    type="text"
+                    inputMode="decimal"
+                    value={editCommissionRate}
+                    onChange={(e) => setEditCommissionRate(e.target.value)}
+                    placeholder={
+                      editReferenceRate !== null ? `Réf. ${editReferenceRate} %` : 'Saisie manuelle'
+                    }
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </div>
+
+                <div className="p-3 rounded bg-light-surface border border-light-outline-variant flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface-variant">
+                    Commission calculée
+                  </span>
+                  {editComputedCommission !== null ? (
+                    <span className="font-headline text-title-md text-light-primary tabular-nums">
+                      {formatFcfa(editComputedCommission)}
+                    </span>
+                  ) : (
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                      Non calculée (prime nette, accessoires ou taux manquant)
+                    </span>
+                  )}
+                </div>
+              </div>
+
               <div className="flex justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
                 <button
                   type="button"

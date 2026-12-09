@@ -15,6 +15,8 @@ export type PageId =
   | 'current-accounts'
   | 'current-account-detail'
   | 'current-account-reconciliation'
+  | 'bordereaux'
+  | 'bordereau-detail'
   | 'documents'
   | 'reports'
   | 'settings';
@@ -64,6 +66,8 @@ export type RenewalStatus =
   | 'Relancé'
   | 'Renouvelé';
 
+export type ContractEmissionMode = 'Comptant' | 'À terme' | 'À qualifier';
+
 export interface Contract {
   id: string;
   reference: string;
@@ -74,6 +78,14 @@ export interface Contract {
   startDate: string;
   endDate: string;
   premiumFcfa: number;
+  netPremiumFcfa?: number | null;
+  accessoriesFcfa?: number | null;
+  ttcPremiumFcfa?: number | null;
+  commissionRatePercent?: number | null;
+  commissionRateSource?: 'Référence IG Sénégal' | 'Saisie manuelle';
+  commissionAmountFcfa?: number | null;
+  emissionMode?: ContractEmissionMode;
+  financialVerified?: boolean;
   status: ContractStatus;
   daysRemaining: number;
   renewalStatus: RenewalStatus;
@@ -263,8 +275,10 @@ export interface CurrentAccountOperation {
   creditFcfa: number;
   observations: string;
   contractRef?: string;
+  contractRefs?: string[];
   clientRef?: string;
   claimRef?: string;
+  bordereauIds?: string[];
   attachmentName?: string;
   isOpeningBalance?: boolean;
   rectifiesOperationId?: string;

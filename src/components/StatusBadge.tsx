@@ -190,3 +190,54 @@ export const QuarterlyValidationStatusBadge: React.FC<{
     </span>
   );
 };
+
+export const BordereauStatusBadge: React.FC<{
+  status: 'Provisoire' | 'Validé' | 'Annulé';
+}> = ({ status }) => {
+  const map: Record<'Provisoire' | 'Validé' | 'Annulé', string> = {
+    Provisoire: 'bg-warning-container text-on-warning-container',
+    Validé: 'bg-success-container text-on-success-container',
+    Annulé: 'bg-light-error-container text-light-on-error-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[status]}`}
+    >
+      {status}
+    </span>
+  );
+};
+
+export const BordereauNatureBadge: React.FC<{
+  nature: 'Principal' | 'Complémentaire' | 'Rectificatif';
+}> = ({ nature }) => {
+  const map: Record<'Principal' | 'Complémentaire' | 'Rectificatif', string> = {
+    Principal: 'bg-light-surface-container-low text-light-primary',
+    Complémentaire: 'bg-info-container text-on-info-container',
+    Rectificatif: 'bg-light-secondary-container text-light-on-secondary-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${map[nature]}`}
+    >
+      {nature}
+    </span>
+  );
+};
+
+export const BordereauCategoryBadge: React.FC<{
+  category: 'Émissions comptant' | 'Émissions à terme' | 'Règlements';
+}> = ({ category }) => {
+  const map: Record<'Émissions comptant' | 'Émissions à terme' | 'Règlements', string> = {
+    'Émissions comptant': 'bg-info-container text-on-info-container',
+    'Émissions à terme': 'bg-light-primary-container text-light-on-primary-container',
+    Règlements: 'bg-light-secondary-container text-light-on-secondary-container',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${map[category]}`}
+    >
+      {category}
+    </span>
+  );
+};

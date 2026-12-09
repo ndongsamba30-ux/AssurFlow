@@ -433,18 +433,30 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
           <span>Comptes courants</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            navigate('current-account-detail', { accountId: account.id })
-          }
-          className="inline-flex items-center gap-1.5 text-light-primary hover:underline font-label text-label-md"
-        >
-          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-            receipt_long
-          </span>
-          <span>Consulter le grand livre {account.company}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-md">
+          <button
+            type="button"
+            onClick={() => navigate('bordereaux')}
+            className="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md"
+          >
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              receipt_long
+            </span>
+            <span>Bordereaux</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              navigate('current-account-detail', { accountId: account.id })
+            }
+            className="inline-flex items-center gap-1.5 text-light-primary hover:underline font-label text-label-md"
+          >
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              account_balance_wallet
+            </span>
+            <span>Consulter le grand livre {account.company}</span>
+          </button>
+        </div>
       </div>
 
       {/* Page Header & Exports */}
