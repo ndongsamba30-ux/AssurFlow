@@ -92,9 +92,16 @@ export const ReportsPage: React.FC = () => {
     const rcDelta =
       contracts.filter((c) => c.type === 'Responsabilité civile').length -
       SEED_CONTRACTS.filter((c) => c.type === 'Responsabilité civile').length;
+    const namedBranches = new Set([
+      'Automobile',
+      'Santé',
+      'Habitation',
+      'Multirisque pro',
+      'Responsabilité civile',
+    ]);
     const otherDelta =
-      contracts.filter((c) => c.type === 'Autre').length -
-      SEED_CONTRACTS.filter((c) => c.type === 'Autre').length;
+      contracts.filter((c) => !namedBranches.has(c.type)).length -
+      SEED_CONTRACTS.filter((c) => !namedBranches.has(c.type)).length;
 
     const raw = [
       { label: 'Automobile', count: Math.max(0, 98 + autoDelta), color: 'bg-light-primary' },

@@ -14,12 +14,15 @@ import {
   ReserveStatus,
 } from '../types';
 import {
-  aggregateByRubrique,
+  buildAccountStatementModel,
   CIMA_RUBRIQUE_META,
-  computeAccountSummary,
   computeStatementTotals,
+  DEFAULT_STATEMENT_PERIOD_SCOPE,
   downloadCsvFile,
+  StatementPeriodMode,
+  StatementPeriodScope,
 } from '../utils/currentAccounts';
+import { FRENCH_MONTHS, isEffectiveDateInRange } from '../utils/productionExport';
 
 type DiscrepancyTab =
   | 'open'
@@ -32,6 +35,8 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
   const {
     currentAccounts,
     currentAccountOperations,
+    contracts,
+    clients,
     insurerStatementLines,
     reconciliationDiscrepancies,
     accountReserves,
@@ -51,8 +56,9 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
     navParams.accountId || currentAccounts[0]?.id || 'cc-sunu'
   );
-  const [selectedPeriod, setSelectedPeriod] = useState('Trimestre 4 (Octobre — Décembre)');
-  const [selectedYear, setSelectedYear] = useState('2026');
+  const [periodScope, setPeriodScope] = useState<StatementPeriodScope>(
+    navParams.statementPeriod ?? DEFAULT_STATEMENT_PERIOD_SCOPE
+  );
   const [closingDate, setClosingDate] = useState('31/12/2026');
   const [editingStatement, setEditingStatement] = useState(false);
 
@@ -98,7 +104,10 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
     if (navParams.accountId && navParams.accountId !== selectedAccountId) {
       setSelectedAccountId(navParams.accountId);
     }
-  }, [navParams.accountId]);
+    if (navParams.statementPeriod) {
+      setPeriodScope(navParams.statementPeriod);
+    }
+  }, [navParams.accountId, navParams.statementPeriod]);
 
   const account = useMemo(
     () =>
@@ -106,19 +115,33 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
     [currentAccounts, selectedAccountId]
   );
 
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([2025, 2026, 2027]);
+    contracts.forEach((ct) => {
+      const y = Number(ct.startDate.split('/')[2]);
+      if (Number.isInteger(y) && y >= 2000) years.add(y);
+    });
+    currentAccountOperations.forEach((op) => {
+      const y = Number(op.date.split('/')[2]);
+      if (Number.isInteger(y) && y >= 2000) years.add(y);
+    });
+    return Array.from(years).sort((a, b) => a - b);
+  }, [contracts, currentAccountOperations]);
+
+  const statement = useMemo(() => {
+    if (!account) return null;
+    return buildAccountStatementModel({
+      account,
+      contracts,
+      operations: currentAccountOperations,
+      clients,
+      periodScope,
+    });
+  }, [account, contracts, currentAccountOperations, clients, periodScope]);
+
   const accountOps = useMemo(
     () => currentAccountOperations.filter((op) => op.accountId === account?.id),
     [currentAccountOperations, account?.id]
-  );
-
-  const assurFlowRows = useMemo(
-    () => aggregateByRubrique(accountOps),
-    [accountOps]
-  );
-
-  const assurFlowSummary = useMemo(
-    () => computeAccountSummary(accountOps),
-    [accountOps]
   );
 
   const statementLines = useMemo(
@@ -197,13 +220,27 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
     }
   }, [account?.id]);
 
-  if (!account) return null;
+  if (!account || !statement) return null;
 
+  const rubricRows = statement.rows.filter(
+    (r) => r.rowKey !== 'SOLDE_DU_COMPAGNIE'
+  );
   const statementNetDiff = Math.abs(
-    assurFlowSummary.signedCreditMinusDebit - statementTotals.signedCreditMinusDebit
+    statement.signedCreditMinusDebit - statementTotals.signedCreditMinusDebit
   );
 
   const openDiscrepancies = accountDiscrepancies.filter((d) => !d.resolved);
+  const openDiscrepanciesTotal = openDiscrepancies.reduce(
+    (sum, d) => sum + d.amountFcfa,
+    0
+  );
+  const comparableRubricDiffCount = rubricRows.filter((row) => {
+    if (row.debitFcfa === null || row.creditFcfa === null) return false;
+    const st = statementLines.find((l) => l.rubrique === row.rowKey);
+    if (!st) return false;
+    return st.debitFcfa !== row.debitFcfa || st.creditFcfa !== row.creditFcfa;
+  }).length;
+
   const absenteCount = openDiscrepancies.filter(
     (d) => d.category === 'Absente du relevé'
   ).length;
@@ -214,7 +251,15 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
     (d) => d.category === 'Pièce manquante'
   ).length;
 
-  const matchedOperations = accountOps.filter((op) => op.reconciled);
+  const matchedOperations = accountOps.filter((op) => {
+    if (!op.reconciled) return false;
+    if (!statement.period.valid || statement.period.mode === 'all') return true;
+    return isEffectiveDateInRange(
+      op.date,
+      statement.period.start,
+      statement.period.end
+    );
+  });
 
   const filteredDiscrepancies = accountDiscrepancies.filter((d) => {
     if (activeTab === 'open') return !d.resolved;
@@ -343,9 +388,18 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
   };
 
   const handleExportComparisonExcel = () => {
+    const periodSuffix =
+      periodScope.mode === 'year'
+        ? String(periodScope.year)
+        : periodScope.mode === 'quarter'
+          ? `T${periodScope.quarter}_${periodScope.year}`
+          : periodScope.mode === 'month'
+            ? `${String(periodScope.month).padStart(2, '0')}_${periodScope.year}`
+            : periodScope.mode;
+
     const rows: string[][] = [
       [
-        'Rubrique Art. 559',
+        'Rubrique',
         'Débit AssurFlow',
         'Crédit AssurFlow',
         'Solde AssurFlow',
@@ -354,28 +408,44 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
         'Solde Relevé Compagnie',
         'Écart Net',
       ],
-      ...assurFlowRows.map((af) => {
-        const st = statementLines.find((l) => l.rubrique === af.rubrique);
+      ...rubricRows.map((af) => {
+        const st = statementLines.find((l) => l.rubrique === af.rowKey);
         const stDebit = st?.debitFcfa ?? 0;
         const stCredit = st?.creditFcfa ?? 0;
         const stDiff = stCredit - stDebit;
+        const stSoldeText = `${Math.abs(stDiff)} (${stDiff > 0 ? 'C' : stDiff < 0 ? 'D' : 'N'})`;
+
+        if (af.debitFcfa === null || af.creditFcfa === null) {
+          return [
+            `${af.index}. ${af.officialLabel}`,
+            af.amountStatusText ?? 'Non imputé (règle à confirmer)',
+            af.amountStatusText ?? 'Non imputé (règle à confirmer)',
+            `${af.contracts.length} contrat(s) rattaché(s)`,
+            String(stDebit),
+            String(stCredit),
+            stSoldeText,
+            'En attente de règle',
+          ];
+        }
+
         const afDiff = af.creditFcfa - af.debitFcfa;
+        const afDir = afDiff > 0 ? 'C' : afDiff < 0 ? 'D' : 'N';
         return [
-          af.shortLabel,
+          `${af.index}. ${af.officialLabel}`,
           String(af.debitFcfa),
           String(af.creditFcfa),
-          `${af.netAbs} (${af.direction})`,
+          `${Math.abs(afDiff)} (${afDir})`,
           String(stDebit),
           String(stCredit),
-          `${Math.abs(stDiff)} (${stDiff > 0 ? 'C' : stDiff < 0 ? 'D' : 'N'})`,
+          stSoldeText,
           String(Math.abs(afDiff - stDiff)),
         ];
       }),
       [
-        'TOTAL / SOLDE',
-        String(assurFlowSummary.totalDebit),
-        String(assurFlowSummary.totalCredit),
-        `${assurFlowSummary.netBalanceAbs} (${assurFlowSummary.directionLetter})`,
+        '10. SOLDE DÛ PAR LA COMPAGNIE',
+        String(statement.totalDebitFcfa),
+        String(statement.totalCreditFcfa),
+        `${statement.netBalanceAbs} (${statement.balanceDirection}) — ${statement.balanceSituation}`,
         String(statementTotals.totalDebit),
         String(statementTotals.totalCredit),
         `${statementTotals.netAbs} (${statementTotals.direction})`,
@@ -383,7 +453,7 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
       ],
     ];
     downloadCsvFile(
-      `rapprochement_${account.accountNumber.toLowerCase()}_${selectedYear}.csv`,
+      `rapprochement_${account.accountNumber.toLowerCase()}_${periodSuffix}.csv`,
       rows
     );
     showToast(`Comparaison AssurFlow / Relevé exportée pour ${account.company}.`);
@@ -436,25 +506,28 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-gutter-md">
           <button
             type="button"
-            onClick={() => navigate('bordereaux')}
+            onClick={() => navigate('production-export')}
             className="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md"
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-              receipt_long
+              file_download
             </span>
-            <span>Bordereaux</span>
+            <span>Export de production</span>
           </button>
           <button
             type="button"
             onClick={() =>
-              navigate('current-account-detail', { accountId: account.id })
+              navigate('current-account-detail', {
+                accountId: account.id,
+                statementPeriod: periodScope,
+              })
             }
             className="inline-flex items-center gap-1.5 text-light-primary hover:underline font-label text-label-md"
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               account_balance_wallet
             </span>
-            <span>Consulter le grand livre {account.company}</span>
+            <span>Consulter le relevé {account.company}</span>
           </button>
         </div>
       </div>
@@ -521,87 +594,208 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
       {/* Period & Company Selection */}
       <section
         aria-label="Sélection de la période"
-        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
+        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm"
       >
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="rec-company"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
-            Compagnie d&apos;assurance
-          </label>
-          <select
-            id="rec-company"
-            value={account.id}
-            onChange={(e) => setSelectedAccountId(e.target.value)}
-            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
-          >
-            {currentAccounts.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.company}
-              </option>
-            ))}
-          </select>
-        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="rec-company"
+              className="font-label text-label-md text-light-on-surface-variant"
+            >
+              Compagnie d&apos;assurance
+            </label>
+            <select
+              id="rec-company"
+              value={account.id}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
+              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+            >
+              {currentAccounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.company}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="rec-period"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
-            Mois ou trimestre
-          </label>
-          <select
-            id="rec-period"
-            value={selectedPeriod}
-            onChange={(e) => setSelectedPeriod(e.target.value)}
-            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
-          >
-            <option value="Trimestre 4 (Octobre — Décembre)">
-              Trimestre 4 (Octobre — Décembre)
-            </option>
-            <option value="Novembre 2026">Novembre 2026</option>
-            <option value="Octobre 2026">Octobre 2026</option>
-            <option value="Trimestre 3 (Juillet — Septembre)">
-              Trimestre 3 (Juillet — Septembre)
-            </option>
-          </select>
-        </div>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="rec-period-mode"
+              className="font-label text-label-md text-light-on-surface-variant"
+            >
+              Mode de période
+            </label>
+            <select
+              id="rec-period-mode"
+              value={periodScope.mode}
+              onChange={(e) =>
+                setPeriodScope((prev) => ({
+                  ...prev,
+                  mode: e.target.value as StatementPeriodMode,
+                }))
+              }
+              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+            >
+              <option value="month">Mensuel</option>
+              <option value="quarter">Trimestriel</option>
+              <option value="year">Annuel (Exercice)</option>
+              <option value="custom">Période personnalisée</option>
+              <option value="all">Toutes périodes</option>
+            </select>
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="rec-year"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
-            Année
-          </label>
-          <select
-            id="rec-year"
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(e.target.value)}
-            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
-          >
-            <option value="2026">2026</option>
-            <option value="2025">2025</option>
-          </select>
-        </div>
+          {periodScope.mode === 'month' && (
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rec-month"
+                className="font-label text-label-md text-light-on-surface-variant"
+              >
+                Mois
+              </label>
+              <select
+                id="rec-month"
+                value={periodScope.month}
+                onChange={(e) =>
+                  setPeriodScope((prev) => ({
+                    ...prev,
+                    month: Number(e.target.value),
+                  }))
+                }
+                className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+              >
+                {FRENCH_MONTHS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="rec-closing"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
-            Date de clôture
-          </label>
-          <input
-            id="rec-closing"
-            type="text"
-            value={closingDate}
-            onChange={(e) => setClosingDate(e.target.value)}
-            onBlur={() => updateAccountClosingDate(account.id, closingDate)}
-            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
-          />
+          {periodScope.mode === 'quarter' && (
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rec-quarter"
+                className="font-label text-label-md text-light-on-surface-variant"
+              >
+                Trimestre
+              </label>
+              <select
+                id="rec-quarter"
+                value={periodScope.quarter}
+                onChange={(e) =>
+                  setPeriodScope((prev) => ({
+                    ...prev,
+                    quarter: Number(e.target.value) as 1 | 2 | 3 | 4,
+                  }))
+                }
+                className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+              >
+                <option value={1}>Trimestre 1 (Jan — Mar)</option>
+                <option value={2}>Trimestre 2 (Avr — Juin)</option>
+                <option value={3}>Trimestre 3 (Juil — Sep)</option>
+                <option value={4}>Trimestre 4 (Oct — Déc)</option>
+              </select>
+            </div>
+          )}
+
+          {(periodScope.mode === 'month' ||
+            periodScope.mode === 'quarter' ||
+            periodScope.mode === 'year') && (
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="rec-year"
+                className="font-label text-label-md text-light-on-surface-variant"
+              >
+                Exercice
+              </label>
+              <select
+                id="rec-year"
+                value={periodScope.year}
+                onChange={(e) =>
+                  setPeriodScope((prev) => ({
+                    ...prev,
+                    year: Number(e.target.value),
+                  }))
+                }
+                className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+              >
+                {availableYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {periodScope.mode === 'custom' && (
+            <>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="rec-custom-start"
+                  className="font-label text-label-md text-light-on-surface-variant"
+                >
+                  Du (JJ/MM/AAAA)
+                </label>
+                <input
+                  id="rec-custom-start"
+                  type="text"
+                  value={periodScope.customStart}
+                  onChange={(e) =>
+                    setPeriodScope((prev) => ({
+                      ...prev,
+                      customStart: e.target.value,
+                    }))
+                  }
+                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md tabular-nums"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="rec-custom-end"
+                  className="font-label text-label-md text-light-on-surface-variant"
+                >
+                  Au (JJ/MM/AAAA)
+                </label>
+                <input
+                  id="rec-custom-end"
+                  type="text"
+                  value={periodScope.customEnd}
+                  onChange={(e) =>
+                    setPeriodScope((prev) => ({
+                      ...prev,
+                      customEnd: e.target.value,
+                    }))
+                  }
+                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md tabular-nums"
+                />
+              </div>
+            </>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="rec-closing"
+              className="font-label text-label-md text-light-on-surface-variant"
+            >
+              Date de clôture
+            </label>
+            <input
+              id="rec-closing"
+              type="text"
+              value={closingDate}
+              onChange={(e) => setClosingDate(e.target.value)}
+              onBlur={() => updateAccountClosingDate(account.id, closingDate)}
+              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+            />
+          </div>
         </div>
+        {!statement.period.valid && statement.period.error && (
+          <p className="font-body text-body-sm text-light-error">
+            {statement.period.error}
+          </p>
+        )}
       </section>
 
       {/* Side-by-side Comparison */}
@@ -614,7 +808,7 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
           <div className="px-gutter-md py-3 bg-light-primary text-light-on-primary flex items-center justify-between gap-2">
             <h2 className="font-headline text-title-md">Compte courant AssurFlow</h2>
             <span className="font-label text-label-sm">
-              Données saisies par le cabinet
+              {statement.period.badgeLabel} · Contrats &amp; mouvements
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -636,62 +830,100 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant font-mono text-mono-md tabular-nums">
-                {assurFlowRows.map((af) => {
-                  const st = statementLines.find((l) => l.rubrique === af.rubrique);
-                  const hasDebitDiff = st ? st.debitFcfa !== af.debitFcfa : false;
-                  const hasCreditDiff = st ? st.creditFcfa !== af.creditFcfa : false;
+                {rubricRows.map((af) => {
+                  const st = statementLines.find((l) => l.rubrique === af.rowKey);
+                  const isUnimputed = af.debitFcfa === null || af.creditFcfa === null;
+                  const afDebit = af.debitFcfa ?? 0;
+                  const afCredit = af.creditFcfa ?? 0;
+                  const afDiff = afCredit - afDebit;
+                  const afDir = afDiff > 0 ? 'C' : afDiff < 0 ? 'D' : 'N';
+                  const hasDebitDiff = !isUnimputed && st ? st.debitFcfa !== afDebit : false;
+                  const hasCreditDiff = !isUnimputed && st ? st.creditFcfa !== afCredit : false;
                   const hasDiff = hasDebitDiff || hasCreditDiff;
                   const rowHighlight =
-                    hasDiff && af.rubrique === 'Bordereaux des règlements'
+                    hasDiff && af.rowKey === 'Bordereaux des règlements'
                       ? 'bg-light-error-container/30'
                       : hasDiff
                         ? 'bg-warning-container/30'
                         : '';
 
                   return (
-                    <tr key={af.rubrique} className={rowHighlight}>
+                    <tr key={af.rowKey} className={rowHighlight}>
                       <td
                         className={`px-gutter-md py-2.5 font-body text-body-sm ${
                           hasDiff ? 'font-medium text-light-on-surface' : ''
                         }`}
                       >
-                        {af.shortLabel}
+                        <div className="flex items-center justify-between gap-2">
+                          <span>
+                            {af.index}. {af.officialLabel}
+                          </span>
+                          {af.sourceKind === 'contracts-cash' && (
+                            <span className="font-label text-label-sm text-light-primary whitespace-nowrap">
+                              {af.contracts.length} contrat(s)
+                            </span>
+                          )}
+                          {af.sourceKind === 'contracts-term' && (
+                            <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">
+                              {af.contracts.length} contrat(s)
+                            </span>
+                          )}
+                        </div>
                       </td>
-                      <td className="px-gutter-md py-2.5 text-right">
-                        {af.debitFcfa > 0 ? formatFcfa(af.debitFcfa).replace(' FCFA', '') : '—'}
-                      </td>
-                      <td className="px-gutter-md py-2.5 text-right">
-                        {af.creditFcfa > 0 ? formatFcfa(af.creditFcfa).replace(' FCFA', '') : '—'}
-                      </td>
-                      <td className="px-gutter-md py-2.5 text-right">
-                        {formatFcfa(af.netAbs).replace(' FCFA', '')}
-                        {af.direction !== 'N' ? ` (${af.direction})` : ''}
-                      </td>
+                      {isUnimputed ? (
+                        <>
+                          <td className="px-gutter-md py-2.5 text-right text-light-on-surface-variant font-body text-body-sm">
+                            Non imputé
+                          </td>
+                          <td className="px-gutter-md py-2.5 text-right text-light-on-surface-variant font-body text-body-sm">
+                            Non imputé
+                          </td>
+                          <td className="px-gutter-md py-2.5 text-right text-light-on-surface-variant font-body text-body-sm">
+                            À confirmer
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="px-gutter-md py-2.5 text-right">
+                            {afDebit > 0 ? formatFcfa(afDebit).replace(' FCFA', '') : '—'}
+                          </td>
+                          <td className="px-gutter-md py-2.5 text-right">
+                            {afCredit > 0 ? formatFcfa(afCredit).replace(' FCFA', '') : '—'}
+                          </td>
+                          <td className="px-gutter-md py-2.5 text-right">
+                            {formatFcfa(Math.abs(afDiff)).replace(' FCFA', '')}
+                            {afDir !== 'N' ? ` (${afDir})` : ''}
+                          </td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}
                 <tr className="bg-light-surface font-semibold">
                   <td className="px-gutter-md py-3 font-body text-body-sm">
-                    Solde exigible
+                    <div>10. SOLDE DÛ PAR LA COMPAGNIE</div>
+                    <div className="font-label text-label-sm text-light-on-surface-variant font-normal">
+                      {statement.balanceSituation}
+                    </div>
                   </td>
                   <td className="px-gutter-md py-3 text-right">
-                    {formatFcfa(assurFlowSummary.totalDebit).replace(' FCFA', '')}
+                    {formatFcfa(statement.totalDebitFcfa).replace(' FCFA', '')}
                   </td>
                   <td className="px-gutter-md py-3 text-right">
-                    {formatFcfa(assurFlowSummary.totalCredit).replace(' FCFA', '')}
+                    {formatFcfa(statement.totalCreditFcfa).replace(' FCFA', '')}
                   </td>
                   <td
                     className={`px-gutter-md py-3 text-right ${
-                      assurFlowSummary.directionLetter === 'C'
+                      statement.balanceDirection === 'C'
                         ? 'text-warning'
-                        : assurFlowSummary.directionLetter === 'D'
-                          ? 'text-light-secondary'
-                          : 'text-light-on-surface'
+                        : statement.balanceDirection === 'D'
+                          ? 'text-light-primary'
+                          : 'text-success'
                     }`}
                   >
-                    {formatFcfa(assurFlowSummary.netBalanceAbs).replace(' FCFA', '')}
-                    {assurFlowSummary.directionLetter !== 'N'
-                      ? ` (${assurFlowSummary.directionLetter})`
+                    {formatFcfa(statement.netBalanceAbs).replace(' FCFA', '')}
+                    {statement.balanceDirection !== 'N'
+                      ? ` (${statement.balanceDirection})`
                       : ''}
                   </td>
                 </tr>
@@ -740,14 +972,15 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
               <tbody className="divide-y divide-light-outline-variant font-mono text-mono-md tabular-nums">
                 {CIMA_RUBRIQUE_META.map((meta) => {
                   const st = statementLines.find((l) => l.rubrique === meta.key);
-                  const af = assurFlowRows.find((r) => r.rubrique === meta.key);
+                  const af = rubricRows.find((r) => r.rowKey === meta.key);
                   const stDebit = st?.debitFcfa ?? 0;
                   const stCredit = st?.creditFcfa ?? 0;
                   const stDiff = stCredit - stDebit;
                   const stDir = stDiff > 0 ? 'C' : stDiff < 0 ? 'D' : 'N';
-                  const hasDiff = af
-                    ? stDebit !== af.debitFcfa || stCredit !== af.creditFcfa
-                    : false;
+                  const hasDiff =
+                    af && af.debitFcfa !== null && af.creditFcfa !== null
+                      ? stDebit !== af.debitFcfa || stCredit !== af.creditFcfa
+                      : false;
                   const rowHighlight =
                     hasDiff && meta.key === 'Bordereaux des règlements'
                       ? 'bg-light-error-container/30'
@@ -844,7 +1077,9 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
                   </td>
                   <td
                     className={`px-gutter-md py-3 text-right ${
-                      statementNetDiff > 0 ? 'text-light-error' : 'text-success'
+                      comparableRubricDiffCount > 0 || openDiscrepancies.length > 0
+                        ? 'text-light-error'
+                        : 'text-success'
                     }`}
                   >
                     {formatFcfa(statementTotals.netAbs).replace(' FCFA', '')}
@@ -867,10 +1102,12 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 className="font-headline text-headline-md text-light-on-surface tabular-nums">
-              Gestion des écarts constatés ({formatFcfa(statementNetDiff)})
+              Gestion des écarts constatés ({openDiscrepancies.length} écart
+              {openDiscrepancies.length > 1 ? 's' : ''} ·{' '}
+              {formatFcfa(openDiscrepanciesTotal)})
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Classez et documentez chaque différence entre la comptabilité du cabinet et le
+              Classez et documentez chaque différence entre les données du cabinet et le
               relevé de la compagnie.
             </p>
           </div>
@@ -1590,22 +1827,35 @@ export const CurrentAccountReconciliationPage: React.FC = () => {
             <div className="p-gutter-lg flex flex-col gap-gutter-md">
               <div className="grid grid-cols-2 gap-gutter-sm p-3 rounded bg-light-surface border border-light-outline-variant font-body text-body-sm">
                 <div>
-                  <span className="text-light-on-surface-variant">Solde AssurFlow</span>
+                  <span className="text-light-on-surface-variant">
+                    Ligne 10 · Solde AssurFlow
+                  </span>
                   <p className="font-mono text-mono-md text-light-on-surface tabular-nums font-semibold">
-                    {formatFcfa(assurFlowSummary.netBalanceAbs)} (
-                    {assurFlowSummary.directionLetter})
+                    {formatFcfa(statement.netBalanceAbs)}
+                    {statement.balanceDirection !== 'N'
+                      ? ` (${statement.balanceDirection})`
+                      : ''}
+                  </p>
+                  <p className="font-label text-label-sm text-light-on-surface-variant">
+                    {statement.balanceSituation}
                   </p>
                 </div>
                 <div>
                   <span className="text-light-on-surface-variant">Solde Relevé</span>
                   <p className="font-mono text-mono-md text-light-on-surface tabular-nums font-semibold">
-                    {formatFcfa(statementTotals.netAbs)} ({statementTotals.direction})
+                    {formatFcfa(statementTotals.netAbs)}
+                    {statementTotals.direction !== 'N'
+                      ? ` (${statementTotals.direction})`
+                      : ''}
+                  </p>
+                  <p className="font-label text-label-sm text-light-on-surface-variant">
+                    Écart net : {formatFcfa(statementNetDiff)}
                   </p>
                 </div>
                 <div>
                   <span className="text-light-on-surface-variant">Écarts ouverts</span>
                   <p className="font-mono text-mono-md text-light-on-surface tabular-nums">
-                    {openDiscrepancies.length} ({formatFcfa(statementNetDiff)})
+                    {openDiscrepancies.length} ({formatFcfa(openDiscrepanciesTotal)})
                   </p>
                 </div>
                 <div>

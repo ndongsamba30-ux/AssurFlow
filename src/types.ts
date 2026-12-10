@@ -17,6 +17,7 @@ export type PageId =
   | 'current-account-reconciliation'
   | 'bordereaux'
   | 'bordereau-detail'
+  | 'production-export'
   | 'documents'
   | 'reports'
   | 'settings';
@@ -42,21 +43,32 @@ export interface Client {
   history?: ClientHistoryEntry[];
 }
 
-export type InsuranceCompany =
-  | 'AXA Sénégal'
-  | 'NSIA Assurances'
-  | 'SUNU Assurances'
-  | 'Allianz Sénégal'
-  | 'Sonam'
-  | 'Askia Assurances';
+export type InsuranceCompany = string;
 
-export type ContractType =
-  | 'Automobile'
-  | 'Santé'
-  | 'Habitation'
-  | 'Multirisque pro'
-  | 'Responsabilité civile'
-  | 'Autre';
+export type ContractType = string;
+
+export interface InsuranceCompanyItem {
+  id: string;
+  name: string;
+  code: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  notes?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface InsuranceTypeItem {
+  id: string;
+  name: string;
+  /** null = type général multi-compagnies ; sinon ID de la compagnie rattachée */
+  companyId: string | null;
+  companyName?: string | null;
+  referenceCommissionRatePercent?: number | null;
+  active: boolean;
+  createdAt: string;
+}
 
 export type ContractStatus = 'Actif' | 'À renouveler' | 'Expiré' | 'Suspendu';
 
@@ -262,6 +274,18 @@ export interface CurrentAccount {
   lastUpdated: string;
   statementReceivedDate: string;
   companyRepresentative: string;
+  isAutoCreated?: boolean;
+}
+
+export type OperationSourceMode =
+  | 'manual'
+  | 'contract-selection'
+  | 'legacy-seed';
+
+export interface SettledContractAllocation {
+  contractId: string;
+  debitFcfa: number;
+  creditFcfa: number;
 }
 
 export interface CurrentAccountOperation {
@@ -270,12 +294,16 @@ export interface CurrentAccountOperation {
   rubrique: CimaRubrique;
   pieceNumber: string;
   date: string;
+  displayDateText?: string;
   label: string;
   debitFcfa: number;
   creditFcfa: number;
   observations: string;
   contractRef?: string;
   contractRefs?: string[];
+  settledContractIds?: string[];
+  settledAllocations?: SettledContractAllocation[];
+  sourceMode?: OperationSourceMode;
   clientRef?: string;
   claimRef?: string;
   bordereauIds?: string[];

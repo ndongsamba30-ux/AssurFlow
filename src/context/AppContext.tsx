@@ -13,15 +13,25 @@ import {
   CurrentAccountOperation,
   DocumentItem,
   GeneralPrefs,
+  InsuranceCompanyItem,
+  InsuranceTypeItem,
   InsurerStatementLine,
   NotificationItem,
   NotificationPrefs,
+  OperationSourceMode,
   PageId,
   QuarterlyValidation,
   ReconciliationDiscrepancy,
   RenewalStatus,
+  SettledContractAllocation,
   UserProfile,
 } from '../types';
+import { calculateContractCommission } from '../utils/contractFinancials';
+import {
+  ensureCurrentAccountsForContracts,
+  normalizeAccountCompanyKey,
+  StatementPeriodScope,
+} from '../utils/currentAccounts';
 import {
   SEED_ACTIVITIES,
   SEED_CABINET,
@@ -31,6 +41,8 @@ import {
   SEED_CONTRACTS,
   SEED_DOCUMENTS,
   SEED_GENERAL_PREFS,
+  SEED_INSURANCE_COMPANIES,
+  SEED_INSURANCE_TYPES,
   SEED_NOTIFICATIONS,
   SEED_NOTIFICATION_PREFS,
   SEED_PROFILE,
@@ -65,6 +77,8 @@ interface NavigationParams {
   initialTab?: string;
   accountId?: string;
   focusNewOperation?: boolean;
+  initialRubrique?: CimaRubrique;
+  statementPeriod?: StatementPeriodScope;
   bordereauId?: string;
   bordereauTab?: 'liste' | 'a-verifier' | 'ventilation';
 }
@@ -89,6 +103,8 @@ interface PersistedState {
   accountReserves: AccountReserve[];
   quarterlyValidations: QuarterlyValidation[];
   bordereaux: Bordereau[];
+  insuranceCompanies: InsuranceCompanyItem[];
+  insuranceTypes: InsuranceTypeItem[];
 }
 
 interface AppContextValue extends PersistedState {
@@ -143,15 +159,36 @@ interface AppContextValue extends PersistedState {
     rubrique: CimaRubrique;
     pieceNumber: string;
     date: string;
+    displayDateText?: string;
     label: string;
     debitFcfa: number;
     creditFcfa: number;
     observations: string;
     contractRef?: string;
+    contractRefs?: string[];
+    settledContractIds?: string[];
+    settledAllocations?: SettledContractAllocation[];
+    sourceMode?: OperationSourceMode;
     clientRef?: string;
     claimRef?: string;
     attachmentName?: string;
   }) => CurrentAccountOperation;
+  updateAccountOperation: (
+    id: string,
+    payload: {
+      pieceNumber?: string;
+      date?: string;
+      displayDateText?: string;
+      label?: string;
+      debitFcfa?: number;
+      creditFcfa?: number;
+      observations?: string;
+      contractRef?: string;
+      clientRef?: string;
+      claimRef?: string;
+    }
+  ) => CurrentAccountOperation | null;
+  deleteAccountOperation: (id: string) => void;
   rectifyAccountOperation: (
     originalOpId: string,
     payload: {
@@ -201,6 +238,38 @@ interface AppContextValue extends PersistedState {
     dateReferenceRule?: ContractDateReferenceRule
   ) => Bordereau | null;
   updateBordereauObservations: (bordereauId: string, observations: string) => void;
+  addInsuranceCompany: (payload: {
+    name: string;
+    code: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    notes?: string;
+  }) => { ok: true; company: InsuranceCompanyItem } | { ok: false; error: string };
+  updateInsuranceCompany: (
+    id: string,
+    patch: Partial<Omit<InsuranceCompanyItem, 'id' | 'createdAt'>>
+  ) => { ok: true } | { ok: false; error: string };
+  toggleInsuranceCompanyActive: (id: string) => void;
+  addInsuranceType: (payload: {
+    name: string;
+    companyId: string | null;
+    referenceCommissionRatePercent?: number | null;
+  }) => { ok: true; insuranceType: InsuranceTypeItem } | { ok: false; error: string };
+  updateInsuranceType: (
+    id: string,
+    patch: Partial<Omit<InsuranceTypeItem, 'id' | 'createdAt'>>
+  ) => { ok: true } | { ok: false; error: string };
+  toggleInsuranceTypeActive: (id: string) => void;
+  openCurrentAccountForCompany: (payload: {
+    companyName: string;
+    periodLabel?: string;
+    periodStart?: string;
+    periodEnd?: string;
+    quarter?: string;
+    year?: string;
+    companyRepresentative?: string;
+  }) => { ok: true; account: CurrentAccount } | { ok: false; error: string };
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -219,14 +288,41 @@ function getDefaultPersistedState(): PersistedState {
     generalPrefs: SEED_GENERAL_PREFS,
     notificationPrefs: SEED_NOTIFICATION_PREFS,
     notifications: SEED_NOTIFICATIONS,
-    currentAccounts: SEED_CURRENT_ACCOUNTS,
-    currentAccountOperations: SEED_CURRENT_ACCOUNT_OPERATIONS,
+    currentAccounts: ensureCurrentAccountsForContracts(
+      SEED_CURRENT_ACCOUNTS,
+      SEED_CONTRACTS,
+      SEED_INSURANCE_COMPANIES
+    ),
+    currentAccountOperations: SEED_CURRENT_ACCOUNT_OPERATIONS.map((op) => ({
+      ...op,
+      sourceMode: op.sourceMode ?? 'legacy-seed',
+    })),
     insurerStatementLines: SEED_INSURER_STATEMENT_LINES,
     reconciliationDiscrepancies: SEED_RECONCILIATION_DISCREPANCIES,
     accountReserves: SEED_ACCOUNT_RESERVES,
     quarterlyValidations: SEED_QUARTERLY_VALIDATIONS,
     bordereaux: [],
+    insuranceCompanies: SEED_INSURANCE_COMPANIES,
+    insuranceTypes: SEED_INSURANCE_TYPES,
   };
+}
+
+function normalizeVerifiedContractCommission(contract: Contract): Contract {
+  if (
+    contract.netPremiumFcfa != null &&
+    contract.accessoriesFcfa != null &&
+    contract.commissionRatePercent != null
+  ) {
+    const recalculated = calculateContractCommission(
+      contract.netPremiumFcfa,
+      contract.accessoriesFcfa,
+      contract.commissionRatePercent
+    );
+    if (recalculated !== null && recalculated !== contract.commissionAmountFcfa) {
+      return { ...contract, commissionAmountFcfa: recalculated };
+    }
+  }
+  return contract;
 }
 
 function loadInitialState(): PersistedState {
@@ -235,10 +331,20 @@ function loadInitialState(): PersistedState {
     if (!raw) return getDefaultPersistedState();
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const defaults = getDefaultPersistedState();
+    const rawContracts = parsed.contracts?.length ? parsed.contracts : defaults.contracts;
+    const normalizedContracts = rawContracts.map(normalizeVerifiedContractCommission);
+    const resolvedCompanies =
+      Array.isArray(parsed.insuranceCompanies) && parsed.insuranceCompanies.length
+        ? parsed.insuranceCompanies
+        : defaults.insuranceCompanies;
+    const baseAccounts =
+      Array.isArray(parsed.currentAccounts) && parsed.currentAccounts.length
+        ? parsed.currentAccounts
+        : defaults.currentAccounts;
     return {
       isAuthenticated: parsed.isAuthenticated ?? defaults.isAuthenticated,
       clients: parsed.clients?.length ? parsed.clients : defaults.clients,
-      contracts: parsed.contracts?.length ? parsed.contracts : defaults.contracts,
+      contracts: normalizedContracts,
       claims: parsed.claims?.length ? parsed.claims : defaults.claims,
       documents: parsed.documents?.length ? parsed.documents : defaults.documents,
       activities: parsed.activities?.length ? parsed.activities : defaults.activities,
@@ -248,10 +354,11 @@ function loadInitialState(): PersistedState {
       generalPrefs: parsed.generalPrefs ?? defaults.generalPrefs,
       notificationPrefs: parsed.notificationPrefs ?? defaults.notificationPrefs,
       notifications: parsed.notifications ?? defaults.notifications,
-      currentAccounts:
-        Array.isArray(parsed.currentAccounts) && parsed.currentAccounts.length
-          ? parsed.currentAccounts
-          : defaults.currentAccounts,
+      currentAccounts: ensureCurrentAccountsForContracts(
+        baseAccounts,
+        normalizedContracts,
+        resolvedCompanies
+      ),
       currentAccountOperations:
         Array.isArray(parsed.currentAccountOperations) && parsed.currentAccountOperations.length
           ? parsed.currentAccountOperations
@@ -273,6 +380,11 @@ function loadInitialState(): PersistedState {
       bordereaux: Array.isArray(parsed.bordereaux)
         ? parsed.bordereaux
         : defaults.bordereaux,
+      insuranceCompanies: resolvedCompanies,
+      insuranceTypes:
+        Array.isArray(parsed.insuranceTypes) && parsed.insuranceTypes.length
+          ? parsed.insuranceTypes
+          : defaults.insuranceTypes,
     };
   } catch {
     return getDefaultPersistedState();
@@ -458,10 +570,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : c
       );
 
+      const nextContracts = [newContract, ...prev.contracts];
       return {
         ...prev,
         clients: nextClients,
-        contracts: [newContract, ...prev.contracts],
+        contracts: nextContracts,
+        currentAccounts: ensureCurrentAccountsForContracts(
+          prev.currentAccounts,
+          nextContracts,
+          prev.insuranceCompanies,
+          formatToday()
+        ),
         documents: nextDocs,
         activities: addActivity(prev, {
           icon: 'description',
@@ -477,10 +596,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateContract: AppContextValue['updateContract'] = (id, data) => {
-    setState((prev) => ({
-      ...prev,
-      contracts: prev.contracts.map((ct) => (ct.id === id ? { ...ct, ...data } : ct)),
-    }));
+    setState((prev) => {
+      const nextContracts = prev.contracts.map((ct) =>
+        ct.id === id ? { ...ct, ...data } : ct
+      );
+      return {
+        ...prev,
+        contracts: nextContracts,
+        currentAccounts: ensureCurrentAccountsForContracts(
+          prev.currentAccounts,
+          nextContracts,
+          prev.insuranceCompanies,
+          formatToday()
+        ),
+      };
+    });
   };
 
   const markContractRelanced: AppContextValue['markContractRelanced'] = (
@@ -717,22 +847,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addAccountOperation: AppContextValue['addAccountOperation'] = (payload) => {
     const author = `${state.profile.firstName} ${state.profile.lastName}`;
     const newOp: CurrentAccountOperation = {
-      id: `op-${Date.now()}`,
+      id: `op-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       accountId: payload.accountId,
       rubrique: payload.rubrique,
       pieceNumber: payload.pieceNumber.trim(),
       date: payload.date.trim() || formatToday(),
+      displayDateText: payload.displayDateText?.trim() || undefined,
       label: payload.label.trim(),
       debitFcfa: Math.round(payload.debitFcfa),
       creditFcfa: Math.round(payload.creditFcfa),
       observations: payload.observations.trim(),
       contractRef: payload.contractRef?.trim() || undefined,
+      contractRefs:
+        payload.contractRefs && payload.contractRefs.length > 0
+          ? payload.contractRefs
+          : undefined,
+      settledContractIds:
+        payload.settledContractIds && payload.settledContractIds.length > 0
+          ? payload.settledContractIds
+          : payload.settledAllocations && payload.settledAllocations.length > 0
+            ? payload.settledAllocations.map((a) => a.contractId)
+            : undefined,
+      settledAllocations:
+        payload.settledAllocations && payload.settledAllocations.length > 0
+          ? payload.settledAllocations
+          : undefined,
+      sourceMode: payload.sourceMode ?? 'manual',
       clientRef: payload.clientRef?.trim() || undefined,
       claimRef: payload.claimRef?.trim() || undefined,
       attachmentName: payload.attachmentName?.trim() || undefined,
       createdBy: author,
       createdAt: formatToday(),
-      reconciled: false,
+      reconciled: true,
     };
 
     setState((prev) => {
@@ -742,14 +888,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? {
               ...acc,
               lastUpdated: formatToday(),
-              reconciliationStatus:
-                acc.reconciliationStatus === 'Rapproché'
-                  ? ('À rapprocher' as const)
-                  : acc.reconciliationStatus,
-              status:
-                acc.status === 'Validé' || acc.status === 'À jour'
-                  ? ('En attente de rapprochement' as const)
-                  : acc.status,
+              status: acc.status === 'Validé' ? ('Validé' as const) : ('À jour' as const),
             }
           : acc
       );
@@ -761,13 +900,88 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activities: addActivity(prev, {
           icon: 'sync',
           tone: 'primary',
-          title: `Opération compte courant ${account?.company ?? ''} (${newOp.pieceNumber})`,
+          title: `Opération compte courant ${account?.company ?? ''} (${newOp.pieceNumber || newOp.rubrique})`,
           meta: `Par ${author} · Aujourd'hui`,
         }),
       };
     });
 
     return newOp;
+  };
+
+  const updateAccountOperation: AppContextValue['updateAccountOperation'] = (
+    id,
+    payload
+  ) => {
+    const existing = state.currentAccountOperations.find((op) => op.id === id);
+    if (!existing) return null;
+    const updatedOp: CurrentAccountOperation = {
+      ...existing,
+      pieceNumber:
+        payload.pieceNumber !== undefined
+          ? payload.pieceNumber.trim()
+          : existing.pieceNumber,
+      date: payload.date !== undefined ? payload.date.trim() : existing.date,
+      displayDateText:
+        payload.displayDateText !== undefined
+          ? payload.displayDateText.trim() || undefined
+          : existing.displayDateText,
+      label: payload.label !== undefined ? payload.label.trim() : existing.label,
+      debitFcfa:
+        payload.debitFcfa !== undefined
+          ? Math.round(Math.max(0, payload.debitFcfa))
+          : existing.debitFcfa,
+      creditFcfa:
+        payload.creditFcfa !== undefined
+          ? Math.round(Math.max(0, payload.creditFcfa))
+          : existing.creditFcfa,
+      observations:
+        payload.observations !== undefined
+          ? payload.observations.trim()
+          : existing.observations,
+      contractRef:
+        payload.contractRef !== undefined
+          ? payload.contractRef.trim() || undefined
+          : existing.contractRef,
+      clientRef:
+        payload.clientRef !== undefined
+          ? payload.clientRef.trim() || undefined
+          : existing.clientRef,
+      claimRef:
+        payload.claimRef !== undefined
+          ? payload.claimRef.trim() || undefined
+          : existing.claimRef,
+      sourceMode:
+        existing.sourceMode === 'contract-selection'
+          ? 'contract-selection'
+          : 'manual',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      currentAccounts: prev.currentAccounts.map((acc) =>
+        acc.id === existing.accountId ? { ...acc, lastUpdated: formatToday() } : acc
+      ),
+      currentAccountOperations: prev.currentAccountOperations.map((op) =>
+        op.id === id ? updatedOp : op
+      ),
+    }));
+
+    return updatedOp;
+  };
+
+  const deleteAccountOperation: AppContextValue['deleteAccountOperation'] = (id) => {
+    const target = state.currentAccountOperations.find((op) => op.id === id);
+    if (!target) return;
+    setState((prev) => ({
+      ...prev,
+      currentAccounts: prev.currentAccounts.map((acc) =>
+        acc.id === target.accountId ? { ...acc, lastUpdated: formatToday() } : acc
+      ),
+      currentAccountOperations: prev.currentAccountOperations.filter(
+        (op) => op.id !== id
+      ),
+    }));
   };
 
   const rectifyAccountOperation: AppContextValue['rectifyAccountOperation'] = (
@@ -790,10 +1004,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       contractRef: original.contractRef,
       clientRef: original.clientRef,
       claimRef: original.claimRef,
+      sourceMode: 'manual',
       rectifiesOperationId: original.id,
       createdBy: author,
       createdAt: formatToday(),
-      reconciled: false,
+      reconciled: true,
     };
 
     setState((prev) => {
@@ -805,14 +1020,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? {
                 ...acc,
                 lastUpdated: formatToday(),
-                status:
-                  acc.status === 'Validé'
-                    ? ('En attente de rapprochement' as const)
-                    : acc.status,
-                reconciliationStatus:
-                  acc.reconciliationStatus === 'Rapproché'
-                    ? ('À rapprocher' as const)
-                    : acc.reconciliationStatus,
+                status: acc.status === 'Validé' ? ('Validé' as const) : ('À jour' as const),
               }
             : acc
         ),
@@ -1515,6 +1723,272 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const addInsuranceCompany: AppContextValue['addInsuranceCompany'] = (payload) => {
+    const cleanName = payload.name.trim();
+    const cleanCode = payload.code.trim().toUpperCase();
+    if (!cleanName) {
+      return { ok: false, error: 'Le nom de la compagnie est obligatoire.' };
+    }
+    const normalized = cleanName.toLowerCase();
+    const duplicate = state.insuranceCompanies.find(
+      (c) => c.name.trim().toLowerCase() === normalized
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        error: `Une compagnie nommée « ${duplicate.name} » existe déjà.`,
+      };
+    }
+
+    const derivedCode =
+      cleanCode ||
+      cleanName
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 6)
+        .toUpperCase() ||
+      'COMP';
+
+    const company: InsuranceCompanyItem = {
+      id: `comp-${Date.now()}`,
+      name: cleanName,
+      code: derivedCode,
+      phone: payload.phone?.trim() || undefined,
+      email: payload.email?.trim() || undefined,
+      address: payload.address?.trim() || undefined,
+      notes: payload.notes?.trim() || undefined,
+      active: true,
+      createdAt: formatToday(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      insuranceCompanies: [...prev.insuranceCompanies, company],
+      activities: addActivity(prev, {
+        icon: 'description',
+        tone: 'info',
+        title: `Nouvelle compagnie ajoutée : ${company.name} (${company.code})`,
+        meta: `Par ${prev.profile.firstName} ${prev.profile.lastName} · Aujourd'hui`,
+      }),
+    }));
+
+    return { ok: true, company };
+  };
+
+  const updateInsuranceCompany: AppContextValue['updateInsuranceCompany'] = (id, patch) => {
+    const existing = state.insuranceCompanies.find((c) => c.id === id);
+    if (!existing) {
+      return { ok: false, error: 'Compagnie introuvable.' };
+    }
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (!nextName) {
+      return { ok: false, error: 'Le nom de la compagnie ne peut pas être vide.' };
+    }
+    const duplicate = state.insuranceCompanies.find(
+      (c) => c.id !== id && c.name.trim().toLowerCase() === nextName.toLowerCase()
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        error: `Une autre compagnie porte déjà le nom « ${duplicate.name} ».`,
+      };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      insuranceCompanies: prev.insuranceCompanies.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              ...patch,
+              name: nextName,
+              code:
+                patch.code !== undefined
+                  ? patch.code.trim().toUpperCase() || c.code
+                  : c.code,
+            }
+          : c
+      ),
+      insuranceTypes: prev.insuranceTypes.map((t) =>
+        t.companyId === id ? { ...t, companyName: nextName } : t
+      ),
+    }));
+
+    return { ok: true };
+  };
+
+  const toggleInsuranceCompanyActive: AppContextValue['toggleInsuranceCompanyActive'] = (id) => {
+    setState((prev) => ({
+      ...prev,
+      insuranceCompanies: prev.insuranceCompanies.map((c) =>
+        c.id === id ? { ...c, active: !c.active } : c
+      ),
+    }));
+  };
+
+  const addInsuranceType: AppContextValue['addInsuranceType'] = (payload) => {
+    const cleanName = payload.name.trim();
+    if (!cleanName) {
+      return { ok: false, error: "Le nom du type d'assurance est obligatoire." };
+    }
+    const normalized = cleanName.toLowerCase();
+    const duplicate = state.insuranceTypes.find(
+      (t) =>
+        t.companyId === payload.companyId && t.name.trim().toLowerCase() === normalized
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        error: `Le type « ${duplicate.name} » existe déjà pour ce périmètre.`,
+      };
+    }
+    const attachedCompany = payload.companyId
+      ? state.insuranceCompanies.find((c) => c.id === payload.companyId)
+      : undefined;
+
+    const insuranceType: InsuranceTypeItem = {
+      id: `type-${Date.now()}`,
+      name: cleanName,
+      companyId: payload.companyId,
+      companyName: attachedCompany ? attachedCompany.name : null,
+      referenceCommissionRatePercent:
+        payload.referenceCommissionRatePercent !== undefined
+          ? payload.referenceCommissionRatePercent
+          : null,
+      active: true,
+      createdAt: formatToday(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      insuranceTypes: [...prev.insuranceTypes, insuranceType],
+      activities: addActivity(prev, {
+        icon: 'description',
+        tone: 'info',
+        title: `Type d'assurance ajouté : ${insuranceType.name}${
+          insuranceType.companyName ? ` (${insuranceType.companyName})` : ' (Général)'
+        }`,
+        meta: `Par ${prev.profile.firstName} ${prev.profile.lastName} · Aujourd'hui`,
+      }),
+    }));
+
+    return { ok: true, insuranceType };
+  };
+
+  const updateInsuranceType: AppContextValue['updateInsuranceType'] = (id, patch) => {
+    const existing = state.insuranceTypes.find((t) => t.id === id);
+    if (!existing) {
+      return { ok: false, error: "Type d'assurance introuvable." };
+    }
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (!nextName) {
+      return { ok: false, error: "Le nom du type d'assurance ne peut pas être vide." };
+    }
+    const nextCompanyId =
+      patch.companyId !== undefined ? patch.companyId : existing.companyId;
+    const duplicate = state.insuranceTypes.find(
+      (t) =>
+        t.id !== id &&
+        t.companyId === nextCompanyId &&
+        t.name.trim().toLowerCase() === nextName.toLowerCase()
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        error: `Un type « ${duplicate.name} » existe déjà pour ce périmètre.`,
+      };
+    }
+    const attachedCompany = nextCompanyId
+      ? state.insuranceCompanies.find((c) => c.id === nextCompanyId)
+      : undefined;
+
+    setState((prev) => ({
+      ...prev,
+      insuranceTypes: prev.insuranceTypes.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              ...patch,
+              name: nextName,
+              companyId: nextCompanyId,
+              companyName: attachedCompany ? attachedCompany.name : null,
+            }
+          : t
+      ),
+    }));
+
+    return { ok: true };
+  };
+
+  const toggleInsuranceTypeActive: AppContextValue['toggleInsuranceTypeActive'] = (id) => {
+    setState((prev) => ({
+      ...prev,
+      insuranceTypes: prev.insuranceTypes.map((t) =>
+        t.id === id ? { ...t, active: !t.active } : t
+      ),
+    }));
+  };
+
+  const openCurrentAccountForCompany: AppContextValue['openCurrentAccountForCompany'] = (
+    payload
+  ) => {
+    const cleanCompany = payload.companyName.trim();
+    if (!cleanCompany) {
+      return { ok: false, error: 'Veuillez sélectionner une compagnie.' };
+    }
+    const periodLabel = payload.periodLabel?.trim() || 'Exercice 2026';
+    const targetNorm = normalizeAccountCompanyKey(cleanCompany);
+    const existing = state.currentAccounts.find(
+      (acc) => normalizeAccountCompanyKey(acc.company) === targetNorm
+    );
+    if (existing) {
+      return {
+        ok: false,
+        error: `Un compte courant existe déjà pour ${existing.company} (${existing.accountNumber}).`,
+      };
+    }
+
+    const compCode =
+      state.insuranceCompanies
+        .find((c) => c.name.trim().toLowerCase() === cleanCompany.toLowerCase())
+        ?.code ||
+      cleanCompany
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 6)
+        .toUpperCase() ||
+      'COMP';
+
+    const year = payload.year?.trim() || '2026';
+    const created: CurrentAccount = {
+      id: `cc-${Date.now()}`,
+      company: cleanCompany,
+      accountNumber: `CC-${compCode}-${year}`,
+      periodLabel,
+      periodStart: payload.periodStart?.trim() || '01/12/2026',
+      periodEnd: payload.periodEnd?.trim() || '31/12/2026',
+      quarter: payload.quarter?.trim() || 'T4 2026',
+      year,
+      closingDate: `31/12/${year}`,
+      status: 'À jour',
+      reconciliationStatus: 'Rapproché',
+      lastUpdated: formatToday(),
+      statementReceivedDate: '—',
+      companyRepresentative: payload.companyRepresentative?.trim() || 'Interlocuteur compagnie',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      currentAccounts: [created, ...prev.currentAccounts],
+      activities: addActivity(prev, {
+        icon: 'description',
+        tone: 'info',
+        title: `Compte courant ouvert : ${created.company} (${created.accountNumber})`,
+        meta: `Période ${created.periodLabel} · Aucune écriture créée automatiquement`,
+      }),
+    }));
+
+    return { ok: true, account: created };
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1548,6 +2022,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getClientName,
         getClientById,
         addAccountOperation,
+        updateAccountOperation,
+        deleteAccountOperation,
         rectifyAccountOperation,
         updateDiscrepancy,
         addDiscrepancy,
@@ -1562,6 +2038,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createComplementaryBordereau,
         createRectifyingBordereau,
         updateBordereauObservations,
+        addInsuranceCompany,
+        updateInsuranceCompany,
+        toggleInsuranceCompanyActive,
+        addInsuranceType,
+        updateInsuranceType,
+        toggleInsuranceTypeActive,
+        openCurrentAccountForCompany,
       }}
     >
       {children}

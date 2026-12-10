@@ -48,19 +48,15 @@ const NAV_ITEMS: {
   },
   {
     id: 'current-accounts',
-    matchPages: [
-      'current-accounts',
-      'current-account-detail',
-      'current-account-reconciliation',
-    ],
+    matchPages: ['current-accounts', 'current-account-detail'],
     label: 'Comptes courants',
     icon: 'account_balance_wallet',
   },
   {
-    id: 'bordereaux',
-    matchPages: ['bordereaux', 'bordereau-detail'],
-    label: 'Bordereaux',
-    icon: 'receipt_long',
+    id: 'production-export',
+    matchPages: ['production-export', 'bordereaux', 'bordereau-detail'],
+    label: 'Export de production',
+    icon: 'table_view',
   },
   {
     id: 'documents',

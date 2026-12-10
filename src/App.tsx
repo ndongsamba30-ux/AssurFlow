@@ -8,21 +8,19 @@ import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { AddClientPage } from './pages/AddClientPage';
 import { AddContractPage } from './pages/AddContractPage';
-import { BordereauDetailPage } from './pages/BordereauDetailPage';
-import { BordereauxListPage } from './pages/BordereauxListPage';
 import { ClaimDetailPage } from './pages/ClaimDetailPage';
 import { ClaimsListPage } from './pages/ClaimsListPage';
 import { ClientDetailPage } from './pages/ClientDetailPage';
 import { ClientsListPage } from './pages/ClientsListPage';
 import { ContractsListPage } from './pages/ContractsListPage';
 import { CurrentAccountDetailPage } from './pages/CurrentAccountDetailPage';
-import { CurrentAccountReconciliationPage } from './pages/CurrentAccountReconciliationPage';
 import { CurrentAccountsListPage } from './pages/CurrentAccountsListPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeclareClaimPage } from './pages/DeclareClaimPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { ProductionExportPage } from './pages/ProductionExportPage';
 import { RenewalsPage } from './pages/RenewalsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -66,13 +64,12 @@ const PageRouter: React.FC = () => {
       case 'current-accounts':
         return <CurrentAccountsListPage />;
       case 'current-account-detail':
-        return <CurrentAccountDetailPage />;
       case 'current-account-reconciliation':
-        return <CurrentAccountReconciliationPage />;
+        return <CurrentAccountDetailPage />;
+      case 'production-export':
       case 'bordereaux':
-        return <BordereauxListPage />;
       case 'bordereau-detail':
-        return <BordereauDetailPage />;
+        return <ProductionExportPage />;
       case 'documents':
         return <DocumentsPage />;
       case 'reports':

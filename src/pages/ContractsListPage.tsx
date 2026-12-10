@@ -18,10 +18,22 @@ import {
   parseRateInput,
   resolveCommissionRateSource,
 } from '../utils/contractFinancials';
+import {
+  buildProductionExportPreview,
+  exportProductionExcel,
+} from '../utils/productionExport';
+import {
+  getCompatibleInsuranceTypes,
+  getFilterableCompanyNames,
+} from '../utils/referentials';
 
 export const ContractsListPage: React.FC = () => {
   const {
     contracts,
+    clients,
+    cabinet,
+    insuranceCompanies,
+    insuranceTypes,
     navParams,
     navigate,
     getClientName,
@@ -51,6 +63,14 @@ export const ContractsListPage: React.FC = () => {
   const [editTtcPremium, setEditTtcPremium] = useState('');
   const [editCommissionRate, setEditCommissionRate] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+
+  // Modal Exporter Excel
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportStartDate, setExportStartDate] = useState('01/01/2026');
+  const [exportEndDate, setExportEndDate] = useState('31/12/2026');
+  const [exportCompany, setExportCompany] = useState<string>('ALL');
+  const [exportType, setExportType] = useState<string>('ALL');
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
 
   useEffect(() => {
     if (navParams.contractId) {
@@ -120,6 +140,85 @@ export const ContractsListPage: React.FC = () => {
     setEditError(null);
   };
 
+  const filterCompanyOptions = useMemo(
+    () =>
+      getFilterableCompanyNames(
+        insuranceCompanies,
+        contracts.map((c) => c.company)
+      ),
+    [insuranceCompanies, contracts]
+  );
+
+  const filterTypeOptions = useMemo(() => {
+    const compatible = getCompatibleInsuranceTypes(
+      insuranceTypes,
+      insuranceCompanies,
+      companyFilter === 'all' ? null : companyFilter,
+      { includeInactive: true }
+    );
+    const names = new Set(compatible.map((t) => t.name));
+    contracts.forEach((c) => {
+      if (companyFilter === 'all' || c.company === companyFilter) {
+        if (c.type) names.add(c.type);
+      }
+    });
+    return Array.from(names);
+  }, [insuranceTypes, insuranceCompanies, contracts, companyFilter]);
+
+  const editCompatibleTypes = useMemo(
+    () =>
+      getCompatibleInsuranceTypes(
+        insuranceTypes,
+        insuranceCompanies,
+        editContract?.company ?? null,
+        { preserveType: editContract?.type }
+      ),
+    [insuranceTypes, insuranceCompanies, editContract]
+  );
+
+  const editCompanyObj = useMemo(
+    () =>
+      editContract
+        ? insuranceCompanies.find((c) => c.name === editContract.company)
+        : undefined,
+    [insuranceCompanies, editContract]
+  );
+
+  const exportCompatibleTypes = useMemo(() => {
+    const compatible = getCompatibleInsuranceTypes(
+      insuranceTypes,
+      insuranceCompanies,
+      exportCompany === 'ALL' ? null : exportCompany,
+      { includeInactive: true }
+    );
+    const names = new Set(compatible.map((t) => t.name));
+    contracts
+      .filter((c) => exportCompany === 'ALL' || c.company === exportCompany)
+      .forEach((c) => {
+        if (c.type) names.add(c.type);
+      });
+    return Array.from(names);
+  }, [insuranceTypes, insuranceCompanies, contracts, exportCompany]);
+
+  useEffect(() => {
+    if (exportType !== 'ALL' && !exportCompatibleTypes.includes(exportType)) {
+      setExportType('ALL');
+    }
+  }, [exportCompatibleTypes, exportType]);
+
+  const exportPreview = useMemo(
+    () =>
+      buildProductionExportPreview({
+        contracts,
+        clients,
+        startDate: exportStartDate,
+        endDate: exportEndDate,
+        companyFilter: exportCompany,
+        typeFilter: exportType,
+      }),
+    [contracts, clients, exportStartDate, exportEndDate, exportCompany, exportType]
+  );
+
   const parsedEditNet = useMemo(() => parseFcfaInput(editNetPremium), [editNetPremium]);
   const parsedEditAcc = useMemo(() => parseFcfaInput(editAccessories), [editAccessories]);
   const parsedEditTtc = useMemo(() => parseFcfaInput(editTtcPremium), [editTtcPremium]);
@@ -131,7 +230,15 @@ export const ContractsListPage: React.FC = () => {
     () => calculateContractCommission(parsedEditNet, parsedEditAcc, parsedEditRate),
     [parsedEditNet, parsedEditAcc, parsedEditRate]
   );
-  const editReferenceRate = useMemo(() => getReferenceCommissionRate(editType), [editType]);
+  const editReferenceRate = useMemo(
+    () =>
+      getReferenceCommissionRate(
+        editType,
+        insuranceTypes,
+        editCompanyObj?.id ?? null
+      ),
+    [editType, insuranceTypes, editCompanyObj?.id]
+  );
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,7 +290,12 @@ export const ContractsListPage: React.FC = () => {
       accessoriesFcfa: parsedEditAcc ?? null,
       ttcPremiumFcfa: parsedEditTtc ?? null,
       commissionRatePercent: parsedEditRate ?? null,
-      commissionRateSource: resolveCommissionRateSource(editType, parsedEditRate),
+      commissionRateSource: resolveCommissionRateSource(
+        editType,
+        parsedEditRate,
+        insuranceTypes,
+        editCompanyObj?.id ?? null
+      ),
       commissionAmountFcfa: editComputedCommission ?? null,
       financialVerified: allFourFinancialsComplete
         ? true
@@ -192,6 +304,28 @@ export const ContractsListPage: React.FC = () => {
     });
     showToast(`Contrat ${editContract.reference} mis à jour.`);
     setEditContract(null);
+  };
+
+  const handleConfirmContractExcelExport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exportPreview.validPeriod) {
+      showToast(exportPreview.periodError ?? 'Période invalide.');
+      return;
+    }
+    if (exportPreview.rows.length === 0) {
+      showToast('Aucun contrat trouvé pour cette période d’effet.');
+      return;
+    }
+    try {
+      setIsExportingExcel(true);
+      const filename = await exportProductionExcel(exportPreview, cabinet.name);
+      setExportModalOpen(false);
+      showToast(`Export Excel généré : ${filename}`);
+    } catch {
+      showToast("Erreur lors de la génération du fichier Excel (.xlsx).");
+    } finally {
+      setIsExportingExcel(false);
+    }
   };
 
   return (
@@ -205,16 +339,33 @@ export const ContractsListPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('contract-new')}
-          className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors hover:bg-brand-navy/90 self-start sm:self-auto whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            add
-          </span>
-          <span>Ajouter un contrat</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setExportCompany(companyFilter === 'all' ? 'ALL' : companyFilter);
+              setExportType(typeFilter === 'all' ? 'ALL' : typeFilter);
+              setExportModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-2.5 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              table_view
+            </span>
+            <span>Exporter Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('contract-new')}
+            className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors hover:bg-brand-navy/90 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              add
+            </span>
+            <span>Ajouter un contrat</span>
+          </button>
+        </div>
       </section>
 
       {/* 4 KPI Cards */}
@@ -335,12 +486,11 @@ export const ContractsListPage: React.FC = () => {
             className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary"
           >
             <option value="all">Toutes compagnies</option>
-            <option value="AXA Sénégal">AXA Sénégal</option>
-            <option value="NSIA Assurances">NSIA Assurances</option>
-            <option value="SUNU Assurances">SUNU Assurances</option>
-            <option value="Allianz Sénégal">Allianz Sénégal</option>
-            <option value="Sonam">Sonam</option>
-            <option value="Askia Assurances">Askia Assurances</option>
+            {filterCompanyOptions.map((cName) => (
+              <option key={cName} value={cName}>
+                {cName}
+              </option>
+            ))}
           </select>
 
           <select
@@ -350,12 +500,11 @@ export const ContractsListPage: React.FC = () => {
             className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary"
           >
             <option value="all">Tous types</option>
-            <option value="Automobile">Automobile</option>
-            <option value="Santé">Santé</option>
-            <option value="Habitation">Habitation</option>
-            <option value="Multirisque pro">Multirisque pro</option>
-            <option value="Responsabilité civile">Responsabilité civile</option>
-            <option value="Autre">Autre</option>
+            {filterTypeOptions.map((tName) => (
+              <option key={tName} value={tName}>
+                {tName}
+              </option>
+            ))}
           </select>
 
           <select
@@ -730,7 +879,7 @@ export const ContractsListPage: React.FC = () => {
                               Commission calculée (rémunération cabinet)
                             </p>
                             <p className="font-body text-body-sm text-light-on-surface-variant">
-                              (Prime nette + Accessoires) × Taux · Distincte de la prime TTC
+                              (Prime nette × Taux) + Accessoires · Distincte de la prime TTC
                             </p>
                           </div>
                           <span className="font-headline text-title-md text-light-primary tabular-nums text-right shrink-0">
@@ -851,12 +1000,11 @@ export const ContractsListPage: React.FC = () => {
                     onChange={(e) => setEditType(e.target.value as ContractType)}
                     className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
                   >
-                    <option value="Automobile">Automobile</option>
-                    <option value="Santé">Santé</option>
-                    <option value="Habitation">Habitation</option>
-                    <option value="Multirisque pro">Multirisque pro</option>
-                    <option value="Responsabilité civile">Responsabilité civile</option>
-                    <option value="Autre">Autre</option>
+                    {editCompatibleTypes.map((t) => (
+                      <option key={t.id} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -1008,6 +1156,151 @@ export const ContractsListPage: React.FC = () => {
                   className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg"
                 >
                   Enregistrer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Export Excel Modal */}
+      {exportModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Exporter les contrats en Excel"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md"
+        >
+          <div className="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+              <div>
+                <h2 className="font-headline text-title-lg text-light-on-surface">
+                  Exporter les contrats en Excel
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Sélection stricte par date d&apos;effet · Classeur multi-onglets (.xlsx)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExportModalOpen(false)}
+                aria-label="Fermer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleConfirmContractExcelExport}
+              className="p-gutter-lg flex flex-col gap-gutter-md"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Date de début (effet) *
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={exportStartDate}
+                    onChange={(e) => setExportStartDate(e.target.value)}
+                    placeholder="01/01/2026"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Date de fin (effet) *
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={exportEndDate}
+                    onChange={(e) => setExportEndDate(e.target.value)}
+                    placeholder="31/12/2026"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Compagnie d&apos;assurance
+                </span>
+                <select
+                  value={exportCompany}
+                  onChange={(e) => setExportCompany(e.target.value)}
+                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                >
+                  <option value="ALL">Toutes les compagnies</option>
+                  {filterCompanyOptions.map((cName) => (
+                    <option key={cName} value={cName}>
+                      {cName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Type d&apos;assurance (optionnel)
+                </span>
+                <select
+                  value={exportType}
+                  onChange={(e) => setExportType(e.target.value)}
+                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                >
+                  <option value="ALL">Tous les types</option>
+                  {exportCompatibleTypes.map((tName) => (
+                    <option key={tName} value={tName}>
+                      {tName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {!exportPreview.validPeriod && exportPreview.periodError ? (
+                <div className="p-3 rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+                  {exportPreview.periodError}
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-md bg-light-surface border border-light-outline-variant flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-md text-light-on-surface">
+                      Contrats retenus sur la période :
+                    </span>
+                    <span className="font-mono text-mono-md text-light-primary tabular-nums">
+                      {exportPreview.rows.length} ({exportPreview.completeCount} complet(s) ·{' '}
+                      {exportPreview.incompleteCount} incomplet(s))
+                    </span>
+                  </div>
+                  <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                    Commission fiable : {formatFcfa(exportPreview.totalCommissionFcfa)} · Prime
+                    TTC fiable : {formatFcfa(exportPreview.totalTtcPremiumFcfa)}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
+                <button
+                  type="button"
+                  onClick={() => setExportModalOpen(false)}
+                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    !exportPreview.validPeriod ||
+                    exportPreview.rows.length === 0 ||
+                    isExportingExcel
+                  }
+                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary disabled:opacity-50 disabled:cursor-not-allowed font-label text-label-lg"
+                >
+                  {isExportingExcel ? 'Génération...' : 'Télécharger Excel (.xlsx)'}
                 </button>
               </div>
             </form>

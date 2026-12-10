@@ -1,13 +1,38 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CurrentAccountStatusBadge } from '../components/StatusBadge';
 import { formatFcfa, formatToday, useApp } from '../context/AppContext';
 import { CimaRubrique, CurrentAccountOperation } from '../types';
 import {
-  CIMA_RUBRIQUE_META,
-  computeAccountSummary,
-  computeProgressiveOperations,
-  downloadCsvFile,
+  AccountStatementModel,
+  allocateFundsAcrossContracts,
+  buildAccountStatementModel,
+  buildStackedMonthlyStatements,
+  DEFAULT_STATEMENT_PERIOD_SCOPE,
+  getUnsettledCashContractsForAccount,
+  MANUAL_ENTRY_RUBRIQUES,
+  StackedMonthlyStatement,
+  StatementPeriodMode,
+  StatementPeriodScope,
+  StatementRowData,
 } from '../utils/currentAccounts';
+import { exportCurrentAccountExcel } from '../utils/currentAccountsExcel';
+import {
+  FRENCH_MONTHS,
+  getMonthDateRange,
+  parseFrDateStrict,
+} from '../utils/productionExport';
+
+interface InlineEditDraft {
+  statementKey: string;
+  monthNumber: number | null;
+  rowKey: CimaRubrique;
+  existingOpId: string | null;
+  pieceNumber: string;
+  realDate: string;
+  displayDateText: string;
+  debit: string;
+  credit: string;
+}
 
 export const CurrentAccountDetailPage: React.FC = () => {
   const {
@@ -15,10 +40,12 @@ export const CurrentAccountDetailPage: React.FC = () => {
     currentAccountOperations,
     contracts,
     clients,
-    claims,
+    cabinet,
     navParams,
     navigate,
     addAccountOperation,
+    updateAccountOperation,
+    deleteAccountOperation,
     rectifyAccountOperation,
     showToast,
   } = useApp();
@@ -26,13 +53,32 @@ export const CurrentAccountDetailPage: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
     navParams.accountId || currentAccounts[0]?.id || 'cc-sunu'
   );
-  const [rubriqueFilter, setRubriqueFilter] = useState<'all' | CimaRubrique>('all');
+  const [periodScope, setPeriodScope] = useState<StatementPeriodScope>(
+    navParams.statementPeriod ?? DEFAULT_STATEMENT_PERIOD_SCOPE
+  );
+  const [multiMonthLayout, setMultiMonthLayout] = useState<'stacked' | 'consolidated'>(
+    'stacked'
+  );
+  const [activeDrawerTarget, setActiveDrawerTarget] = useState<{
+    rowKey: CimaRubrique;
+    monthNumber: number | null;
+  } | null>(
+    navParams.initialRubrique
+      ? { rowKey: navParams.initialRubrique, monthNumber: null }
+      : null
+  );
 
-  // New operation form state
-  const [formAccountId, setFormAccountId] = useState<string>(selectedAccountId);
-  const [rubrique, setRubrique] = useState<CimaRubrique>('Émissions comptant');
+  // Inline quick edit directly in the 10-row grid
+  const [inlineDraft, setInlineDraft] = useState<InlineEditDraft | null>(null);
+
+  // Drawer form state (create or edit an operation)
+  const [editingOpId, setEditingOpId] = useState<string | null>(null);
+  const [entryMode, setEntryMode] = useState<'contracts' | 'manual'>('manual');
+  const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
+  const [partialPaymentOverride, setPartialPaymentOverride] = useState(false);
   const [pieceNumber, setPieceNumber] = useState('');
   const [opDate, setOpDate] = useState(formatToday());
+  const [displayDateText, setDisplayDateText] = useState('');
   const [label, setLabel] = useState('');
   const [debitInput, setDebitInput] = useState('');
   const [creditInput, setCreditInput] = useState('');
@@ -41,41 +87,47 @@ export const CurrentAccountDetailPage: React.FC = () => {
   const [claimRef, setClaimRef] = useState('');
   const [attachmentName, setAttachmentName] = useState('');
   const [observations, setObservations] = useState('');
-  const [allowBoth, setAllowBoth] = useState(false);
-  const [feedback, setFeedback] = useState<{
+  const [allowBoth, setAllowBoth] = useState(true);
+  const [formFeedback, setFormFeedback] = useState<{
     type: 'error' | 'success';
     message: string;
   } | null>(null);
 
   // Rectification modal state
-  const [rectifyTarget, setRectifyTarget] = useState<CurrentAccountOperation | null>(null);
+  const [rectifyTarget, setRectifyTarget] = useState<CurrentAccountOperation | null>(
+    null
+  );
   const [rectPiece, setRectPiece] = useState('');
   const [rectDate, setRectDate] = useState(formatToday());
   const [rectLabel, setRectLabel] = useState('');
   const [rectDebit, setRectDebit] = useState('');
   const [rectCredit, setRectCredit] = useState('');
   const [rectObs, setRectObs] = useState('');
-  const [rectAllowBoth, setRectAllowBoth] = useState(false);
+  const [rectAllowBoth, setRectAllowBoth] = useState(true);
   const [rectError, setRectError] = useState<string | null>(null);
-
-  const formSectionRef = useRef<HTMLElement | null>(null);
-  const pieceInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (navParams.accountId && navParams.accountId !== selectedAccountId) {
       setSelectedAccountId(navParams.accountId);
-      setFormAccountId(navParams.accountId);
     }
-  }, [navParams.accountId]);
+    if (navParams.statementPeriod) {
+      setPeriodScope(navParams.statementPeriod);
+    }
+    if (navParams.initialRubrique) {
+      setActiveDrawerTarget({ rowKey: navParams.initialRubrique, monthNumber: null });
+    }
+  }, [navParams.accountId, navParams.statementPeriod, navParams.initialRubrique]);
 
-  useEffect(() => {
-    if (navParams.focusNewOperation && formSectionRef.current) {
-      window.setTimeout(() => {
-        formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        pieceInputRef.current?.focus();
-      }, 120);
+  // Default to stacked layout when switching to quarter, consolidated when switching to year
+  const handlePeriodModeChange = (nextMode: StatementPeriodMode) => {
+    setPeriodScope((prev) => ({ ...prev, mode: nextMode }));
+    if (nextMode === 'quarter') {
+      setMultiMonthLayout('stacked');
+    } else if (nextMode === 'year') {
+      setMultiMonthLayout('consolidated');
     }
-  }, [navParams.focusNewOperation]);
+    setInlineDraft(null);
+  };
 
   const account = useMemo(
     () =>
@@ -83,98 +135,180 @@ export const CurrentAccountDetailPage: React.FC = () => {
     [currentAccounts, selectedAccountId]
   );
 
-  const accountOperations = useMemo(
-    () => currentAccountOperations.filter((op) => op.accountId === account?.id),
-    [currentAccountOperations, account?.id]
-  );
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([2025, 2026, 2027]);
+    contracts.forEach((ct) => {
+      const y = Number(ct.startDate.split('/')[2]);
+      if (Number.isInteger(y) && y >= 2000) years.add(y);
+    });
+    currentAccountOperations.forEach((op) => {
+      const y = Number(op.date.split('/')[2]);
+      if (Number.isInteger(y) && y >= 2000) years.add(y);
+    });
+    return Array.from(years).sort((a, b) => a - b);
+  }, [contracts, currentAccountOperations]);
 
-  const progressiveOperations = useMemo(
-    () => computeProgressiveOperations(accountOperations),
-    [accountOperations]
-  );
+  const consolidatedStatement = useMemo(() => {
+    if (!account) return null;
+    return buildAccountStatementModel({
+      account,
+      contracts,
+      operations: currentAccountOperations,
+      clients,
+      periodScope,
+    });
+  }, [account, contracts, currentAccountOperations, clients, periodScope]);
 
-  const visibleOperations = useMemo(
-    () =>
-      rubriqueFilter === 'all'
-        ? progressiveOperations
-        : progressiveOperations.filter((op) => op.rubrique === rubriqueFilter),
-    [progressiveOperations, rubriqueFilter]
-  );
+  const isStackedActive =
+    (periodScope.mode === 'quarter' || periodScope.mode === 'year') &&
+    multiMonthLayout === 'stacked';
 
-  const summary = useMemo(
-    () => computeAccountSummary(accountOperations),
-    [accountOperations]
-  );
+  const stackedStatements = useMemo<StackedMonthlyStatement[]>(() => {
+    if (!account || !isStackedActive) return [];
+    return buildStackedMonthlyStatements({
+      account,
+      contracts,
+      operations: currentAccountOperations,
+      clients,
+      periodScope,
+    });
+  }, [
+    account,
+    isStackedActive,
+    contracts,
+    currentAccountOperations,
+    clients,
+    periodScope,
+  ]);
 
-  if (!account) return null;
+  const drawerStatement = useMemo<AccountStatementModel | null>(() => {
+    if (!activeDrawerTarget) return null;
+    if (activeDrawerTarget.monthNumber !== null) {
+      const found = stackedStatements.find(
+        (s) => s.month === activeDrawerTarget.monthNumber
+      );
+      if (found) return found.statement;
+    }
+    return consolidatedStatement;
+  }, [activeDrawerTarget, stackedStatements, consolidatedStatement]);
 
-  const getRubriqueMeta = (key: CimaRubrique) =>
-    CIMA_RUBRIQUE_META.find((m) => m.key === key);
-
-  const scrollToNewOperation = () => {
-    formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    window.setTimeout(() => pieceInputRef.current?.focus(), 250);
-  };
-
-  const handleExportPdf = () => {
-    showToast(`Préparation de l'aperçu PDF pour ${account.company}...`);
-    window.setTimeout(() => window.print(), 200);
-  };
-
-  const handleExportExcel = () => {
-    const rows: string[][] = [
-      [
-        'Rubrique Art. 559',
-        'Numéro de pièce',
-        'Date',
-        'Libellé',
-        'Débit (FCFA)',
-        'Crédit (FCFA)',
-        'Solde progressif',
-        'Sens',
-        'Observations',
-        'Saisi par',
-      ],
-      ...progressiveOperations.map((op) => [
-        op.rubrique,
-        op.pieceNumber,
-        op.date,
-        op.label,
-        String(op.debitFcfa),
-        String(op.creditFcfa),
-        String(op.runningBalanceAbs),
-        op.runningDirection,
-        op.observations,
-        op.createdBy,
-      ]),
-      [
-        '10. Solde exigible ou dû par la compagnie',
-        `CLOT-${account.periodLabel}`,
-        account.periodEnd,
-        summary.situation,
-        String(summary.totalDebit),
-        String(summary.totalCredit),
-        String(summary.netBalanceAbs),
-        summary.directionLetter,
-        'Débit = dû par la compagnie / Crédit = dû à la compagnie',
-        '',
-      ],
-    ];
-    downloadCsvFile(
-      `detail_${account.accountNumber.toLowerCase()}_${account.periodLabel
-        .toLowerCase()
-        .replace(/\s+/g, '_')}.csv`,
-      rows
+  const activeRow = useMemo<StatementRowData | null>(() => {
+    if (!drawerStatement || !activeDrawerTarget) return null;
+    return (
+      drawerStatement.rows.find((r) => r.rowKey === activeDrawerTarget.rowKey) ??
+      null
     );
-    showToast(`Export Excel (CSV) téléchargé pour ${account.company}.`);
+  }, [drawerStatement, activeDrawerTarget]);
+
+  const cashContractsForFunds = useMemo(() => {
+    if (!account) return [];
+    return getUnsettledCashContractsForAccount({
+      account,
+      contracts,
+      operations: currentAccountOperations,
+      clients,
+    });
+  }, [account, contracts, currentAccountOperations, clients]);
+
+  const selectedFundsContracts = useMemo(
+    () =>
+      cashContractsForFunds.filter(
+        (item) =>
+          selectedContractIds.includes(item.contract.id) &&
+          !item.isFullySettled
+      ),
+    [cashContractsForFunds, selectedContractIds]
+  );
+
+  const selectedFundsTotals = useMemo(
+    () =>
+      selectedFundsContracts.reduce(
+        (acc, item) => ({
+          ttc: acc.ttc + item.remainingDebitFcfa,
+          commission: acc.commission + item.remainingCreditFcfa,
+        }),
+        { ttc: 0, commission: 0 }
+      ),
+    [selectedFundsContracts]
+  );
+
+  // Sync auto amounts when selecting contracts for Mouvement des fonds
+  useEffect(() => {
+    if (
+      activeDrawerTarget?.rowKey === 'Mouvements de fonds' &&
+      entryMode === 'contracts' &&
+      !partialPaymentOverride &&
+      !editingOpId
+    ) {
+      if (selectedFundsContracts.length > 0) {
+        setDebitInput(String(selectedFundsTotals.ttc));
+        setCreditInput(String(selectedFundsTotals.commission));
+        setLabel(
+          `Reversement primes & commissions (${selectedFundsContracts.length} contrat${
+            selectedFundsContracts.length > 1 ? 's' : ''
+          })`
+        );
+      } else {
+        setDebitInput('');
+        setCreditInput('');
+      }
+    }
+  }, [
+    activeDrawerTarget?.rowKey,
+    entryMode,
+    partialPaymentOverride,
+    editingOpId,
+    selectedFundsContracts.length,
+    selectedFundsTotals.ttc,
+    selectedFundsTotals.commission,
+  ]);
+
+  const getDefaultDateForScope = (monthOverride: number | null): string => {
+    if (monthOverride !== null) {
+      return getMonthDateRange(periodScope.year, monthOverride).end;
+    }
+    if (periodScope.mode === 'month') {
+      return getMonthDateRange(periodScope.year, periodScope.month).end;
+    }
+    return formatToday();
   };
 
-  const handleResetForm = () => {
-    setFormAccountId(account.id);
-    setRubrique('Émissions comptant');
+  const getDefaultDisplayDateForRow = (
+    rubrique: CimaRubrique,
+    monthOverride: number | null
+  ): string => {
+    const targetMonth =
+      monthOverride ??
+      (periodScope.mode === 'month' ? periodScope.month : null);
+    if (rubrique === 'Émissions comptant' && targetMonth !== null) {
+      const range = getMonthDateRange(periodScope.year, targetMonth);
+      return `Du ${range.start} Au ${range.end}`;
+    }
+    if (rubrique === 'Solde à nouveau' && targetMonth !== null) {
+      const range = getMonthDateRange(periodScope.year, targetMonth);
+      return `Du ${range.start} Au ${range.end}`;
+    }
+    return '';
+  };
+
+  const resetDrawerForm = (
+    rubrique: CimaRubrique | null,
+    monthOverride: number | null
+  ) => {
+    setEditingOpId(null);
+    setFormFeedback(null);
     setPieceNumber('');
-    setOpDate(formatToday());
-    setLabel('');
+    setOpDate(getDefaultDateForScope(monthOverride));
+    setDisplayDateText(
+      rubrique ? getDefaultDisplayDateForRow(rubrique, monthOverride) : ''
+    );
+    setLabel(
+      rubrique === 'Émissions comptant'
+        ? 'Bordereau des émissions comptant'
+        : rubrique === 'Mouvements de fonds'
+          ? 'Mouvement des fonds'
+          : ''
+    );
     setDebitInput('');
     setCreditInput('');
     setContractRef('');
@@ -182,17 +316,234 @@ export const CurrentAccountDetailPage: React.FC = () => {
     setClaimRef('');
     setAttachmentName('');
     setObservations('');
-    setAllowBoth(false);
-    setFeedback(null);
+    setAllowBoth(true);
+    setSelectedContractIds([]);
+    setPartialPaymentOverride(false);
+    setEntryMode('manual');
   };
 
-  const handleSubmitOperation = (e: React.FormEvent) => {
+  const openRubricDetail = (
+    row: StatementRowData,
+    monthNumber: number | null
+  ) => {
+    if (row.rowKey === 'SOLDE_DU_COMPAGNIE') return;
+    setActiveDrawerTarget({ rowKey: row.rowKey, monthNumber });
+    resetDrawerForm(row.rowKey, monthNumber);
+  };
+
+  const startEditingOpInDrawer = (op: CurrentAccountOperation) => {
+    setEditingOpId(op.id);
+    setEntryMode('manual');
+    setFormFeedback(null);
+    setPieceNumber(op.pieceNumber);
+    setOpDate(op.date);
+    setDisplayDateText(op.displayDateText ?? '');
+    setLabel(op.label);
+    setDebitInput(String(op.debitFcfa));
+    setCreditInput(String(op.creditFcfa));
+    setContractRef(op.contractRef ?? '');
+    setClientRef(op.clientRef ?? '');
+    setClaimRef(op.claimRef ?? '');
+    setObservations(op.observations);
+    setAllowBoth(true);
+  };
+
+  const startInlineEdit = (
+    statementKey: string,
+    monthNumber: number | null,
+    row: StatementRowData,
+    statement: AccountStatementModel
+  ) => {
+    if (row.rowKey === 'SOLDE_DU_COMPAGNIE' || row.rowKey === 'Émissions à terme') {
+      return;
+    }
+
+    // If contracts or multiple manual ops exist, open the drawer for full granular control
+    const hasLinkedContracts = row.contracts.length > 0 || row.incompleteContracts.length > 0;
+    if (hasLinkedContracts || row.operations.length > 1) {
+      openRubricDetail(row, monthNumber);
+      return;
+    }
+
+    const existingOp = row.operations[0] ?? null;
+    const defaultDate =
+      existingOp?.date ||
+      (monthNumber !== null
+        ? getMonthDateRange(periodScope.year, monthNumber).end
+        : statement.period.valid && statement.period.mode !== 'all'
+          ? statement.period.end
+          : formatToday());
+
+    const defaultDisplay =
+      existingOp?.displayDateText ??
+      (row.rowKey === 'Émissions comptant' && monthNumber !== null
+        ? `Du ${getMonthDateRange(periodScope.year, monthNumber).start} Au ${getMonthDateRange(periodScope.year, monthNumber).end}`
+        : '');
+
+    const monthName =
+      monthNumber !== null
+        ? FRENCH_MONTHS.find((m) => m.value === monthNumber)?.label ?? ''
+        : '';
+
+    const defaultPiece =
+      existingOp?.pieceNumber ??
+      (row.rowKey === 'Émissions comptant' && monthName
+        ? `Exercice ${monthName} ${periodScope.year}`
+        : '');
+
+    setInlineDraft({
+      statementKey,
+      monthNumber,
+      rowKey: row.rowKey,
+      existingOpId: existingOp ? existingOp.id : null,
+      pieceNumber: defaultPiece,
+      realDate: defaultDate,
+      displayDateText: defaultDisplay,
+      debit: String(existingOp?.debitFcfa ?? row.debitFcfa ?? 0),
+      credit: String(existingOp?.creditFcfa ?? row.creditFcfa ?? 0),
+    });
+  };
+
+  const handleSaveInlineDraft = (e: React.FormEvent) => {
     e.preventDefault();
-    const debit = parseFloat(debitInput || '0');
-    const credit = parseFloat(creditInput || '0');
+    if (!inlineDraft || !account) return;
+
+    const debit = parseFloat((inlineDraft.debit || '0').replace(/\s+/g, ''));
+    const credit = parseFloat((inlineDraft.credit || '0').replace(/\s+/g, ''));
+    if (Number.isNaN(debit) || Number.isNaN(credit) || debit < 0 || credit < 0) {
+      showToast('Montants invalides : aucune valeur négative autorisée.');
+      return;
+    }
+
+    const parsedDate = parseFrDateStrict(inlineDraft.realDate);
+    if (!parsedDate) {
+      showToast('Date invalide : utilisez le format JJ/MM/AAAA.');
+      return;
+    }
+
+    const cleanPiece = inlineDraft.pieceNumber.trim();
+    if (cleanPiece) {
+      const dup = currentAccountOperations.find(
+        (op) =>
+          op.id !== inlineDraft.existingOpId &&
+          op.accountId === account.id &&
+          op.rubrique === inlineDraft.rowKey &&
+          op.pieceNumber.trim().toLowerCase() === cleanPiece.toLowerCase()
+      );
+      if (dup) {
+        showToast(
+          `Le numéro de pièce « ${cleanPiece} » existe déjà dans « ${inlineDraft.rowKey} ».`
+        );
+        return;
+      }
+    }
+
+    if (inlineDraft.existingOpId) {
+      if (debit === 0 && credit === 0 && !cleanPiece) {
+        deleteAccountOperation(inlineDraft.existingOpId);
+        showToast(`Ligne « ${inlineDraft.rowKey} » remise à zéro.`);
+      } else {
+        updateAccountOperation(inlineDraft.existingOpId, {
+          pieceNumber: cleanPiece,
+          date: inlineDraft.realDate.trim(),
+          displayDateText: inlineDraft.displayDateText.trim() || undefined,
+          debitFcfa: debit,
+          creditFcfa: credit,
+        });
+        showToast(`Ligne « ${inlineDraft.rowKey} » mise à jour.`);
+      }
+    } else if (debit > 0 || credit > 0 || cleanPiece) {
+      addAccountOperation({
+        accountId: account.id,
+        rubrique: inlineDraft.rowKey,
+        pieceNumber: cleanPiece,
+        date: inlineDraft.realDate.trim(),
+        displayDateText: inlineDraft.displayDateText.trim() || undefined,
+        label: inlineDraft.rowKey,
+        debitFcfa: debit,
+        creditFcfa: credit,
+        observations: 'Saisie directe gestionnaire',
+        sourceMode: 'manual',
+      });
+      showToast(`Ligne « ${inlineDraft.rowKey} » enregistrée.`);
+    }
+
+    setInlineDraft(null);
+  };
+
+  if (!account || !consolidatedStatement) return null;
+
+  const handleExportPdf = () => {
+    showToast(`Préparation de l'aperçu PDF pour ${account.company}...`);
+    window.setTimeout(() => window.print(), 200);
+  };
+
+  const handleExportExcel = async () => {
+    if (!consolidatedStatement.period.valid) {
+      showToast(consolidatedStatement.period.error ?? 'Période invalide.');
+      return;
+    }
+    const filename = await exportCurrentAccountExcel({
+      statement: consolidatedStatement,
+      cabinetName: cabinet.name,
+      stackedMonthlyStatements: isStackedActive ? stackedStatements : undefined,
+    });
+    showToast(`Export Excel (.xlsx) téléchargé : ${filename}`);
+  };
+
+  const toggleContractSelection = (contractId: string) => {
+    setSelectedContractIds((prev) =>
+      prev.includes(contractId)
+        ? prev.filter((id) => id !== contractId)
+        : [...prev, contractId]
+    );
+  };
+
+  const handleCopyEmissionsToFunds = () => {
+    if (!drawerStatement) return;
+    const emDebit = drawerStatement.emissionsCashDebitFcfa;
+    const emCredit = drawerStatement.emissionsCashCreditFcfa;
+    if (emDebit === 0 && emCredit === 0) {
+      setFormFeedback({
+        type: 'error',
+        message:
+          'Aucune émission comptant enregistrée sur cette période à reprendre.',
+      });
+      return;
+    }
+    setDebitInput(String(emCredit));
+    setCreditInput(String(emDebit));
+    if (!label.trim()) {
+      setLabel('Mouvement des fonds sur émissions comptant');
+    }
+    setFormFeedback(null);
+  };
+
+  const handleSubmitDrawerOperation = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeDrawerTarget) return;
+    const activeRowKey = activeDrawerTarget.rowKey;
+    if (!MANUAL_ENTRY_RUBRIQUES.includes(activeRowKey)) return;
+
+    const isFundsContractMode =
+      activeRowKey === 'Mouvements de fonds' &&
+      entryMode === 'contracts' &&
+      !editingOpId;
+
+    if (isFundsContractMode && selectedFundsContracts.length === 0) {
+      setFormFeedback({
+        type: 'error',
+        message:
+          'Sélectionnez au moins un contrat comptant non encore soldé, ou passez en saisie manuelle.',
+      });
+      return;
+    }
+
+    const debit = parseFloat((debitInput || '0').replace(/\s+/g, ''));
+    const credit = parseFloat((creditInput || '0').replace(/\s+/g, ''));
 
     if (Number.isNaN(debit) || Number.isNaN(credit) || debit < 0 || credit < 0) {
-      setFeedback({
+      setFormFeedback({
         type: 'error',
         message: 'Erreur : aucun montant négatif ne peut être enregistré.',
       });
@@ -200,80 +551,147 @@ export const CurrentAccountDetailPage: React.FC = () => {
     }
 
     if (debit === 0 && credit === 0) {
-      setFeedback({
+      setFormFeedback({
         type: 'error',
         message: 'Veuillez saisir un montant au débit ou au crédit.',
       });
       return;
     }
 
-    if (debit > 0 && credit > 0 && !allowBoth) {
-      setFeedback({
+    const alwaysAllowsBoth =
+      activeRowKey === 'Émissions comptant' ||
+      activeRowKey === 'Mouvements de fonds';
+
+    if (
+      debit > 0 &&
+      credit > 0 &&
+      !allowBoth &&
+      !alwaysAllowsBoth &&
+      !isFundsContractMode
+    ) {
+      setFormFeedback({
         type: 'error',
         message:
-          'Une opération ordinaire ne peut pas être saisie simultanément au débit et au crédit sans justification explicite.',
+          'Cochez la case d’autorisation pour imputer simultanément débit et crédit.',
       });
       return;
     }
 
-    if (!pieceNumber.trim() || !label.trim()) {
-      setFeedback({
+    const cleanLabel = label.trim() || activeRowKey;
+    const parsedDate = parseFrDateStrict(opDate);
+    if (!parsedDate) {
+      setFormFeedback({
         type: 'error',
-        message: 'Veuillez renseigner le numéro de pièce et le libellé détaillé.',
+        message:
+          'Format de date invalide : veuillez saisir la date réelle au format JJ/MM/AAAA.',
       });
       return;
     }
 
-    const targetId = formAccountId || account.id;
+    const cleanPiece = pieceNumber.trim();
+    if (cleanPiece) {
+      const duplicatePieceOp = currentAccountOperations.find(
+        (op) =>
+          op.id !== editingOpId &&
+          op.accountId === account.id &&
+          op.rubrique === activeRowKey &&
+          op.pieceNumber.trim().toLowerCase() === cleanPiece.toLowerCase()
+      );
+      if (duplicatePieceOp) {
+        setFormFeedback({
+          type: 'error',
+          message: `Le numéro de pièce « ${cleanPiece} » existe déjà dans « ${activeRowKey} ».`,
+        });
+        return;
+      }
+    }
+
+    if (editingOpId) {
+      updateAccountOperation(editingOpId, {
+        pieceNumber: cleanPiece,
+        date: opDate.trim(),
+        displayDateText: displayDateText.trim() || undefined,
+        label: cleanLabel,
+        debitFcfa: debit,
+        creditFcfa: credit,
+        observations: observations.trim(),
+        contractRef: contractRef.trim() || undefined,
+        clientRef: clientRef.trim() || undefined,
+        claimRef: claimRef.trim() || undefined,
+      });
+      resetDrawerForm(activeRowKey, activeDrawerTarget.monthNumber);
+      setFormFeedback({
+        type: 'success',
+        message: `Écriture mise à jour dans « ${activeRowKey} ».`,
+      });
+      showToast(`Écriture modifiée pour ${account.company}.`);
+      return;
+    }
+
+    const refs = isFundsContractMode
+      ? selectedFundsContracts.map((item) => item.contract.reference)
+      : contractRef.trim()
+        ? [contractRef.trim()]
+        : undefined;
+
+    const allocations = isFundsContractMode
+      ? allocateFundsAcrossContracts(
+          selectedFundsContracts,
+          debit,
+          credit,
+          partialPaymentOverride
+        )
+      : undefined;
+
     addAccountOperation({
-      accountId: targetId,
-      rubrique,
-      pieceNumber,
-      date: opDate,
-      label,
+      accountId: account.id,
+      rubrique: activeRowKey,
+      pieceNumber: cleanPiece,
+      date: opDate.trim(),
+      displayDateText: displayDateText.trim() || undefined,
+      label: cleanLabel,
       debitFcfa: debit,
       creditFcfa: credit,
-      observations,
-      contractRef,
-      clientRef,
-      claimRef,
-      attachmentName,
+      observations: isFundsContractMode
+        ? [
+            observations.trim(),
+            partialPaymentOverride ? 'Règlement partiel / ajusté' : '',
+            `Contrats : ${selectedFundsContracts
+              .map((i) => i.contract.reference)
+              .join(', ')}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : observations.trim(),
+      contractRef: refs?.[0],
+      contractRefs: refs,
+      settledContractIds: isFundsContractMode
+        ? selectedFundsContracts.map((i) => i.contract.id)
+        : undefined,
+      settledAllocations: allocations,
+      sourceMode: isFundsContractMode ? 'contract-selection' : 'manual',
+      clientRef: clientRef.trim() || undefined,
+      claimRef: claimRef.trim() || undefined,
+      attachmentName: attachmentName.trim() || undefined,
     });
 
-    if (targetId !== selectedAccountId) {
-      setSelectedAccountId(targetId);
-    }
-
-    const targetCompany =
-      currentAccounts.find((a) => a.id === targetId)?.company ?? account.company;
-
-    setPieceNumber('');
-    setLabel('');
-    setDebitInput('');
-    setCreditInput('');
-    setContractRef('');
-    setClientRef('');
-    setClaimRef('');
-    setAttachmentName('');
-    setObservations('');
-    setAllowBoth(false);
-
-    setFeedback({
+    resetDrawerForm(activeRowKey, activeDrawerTarget.monthNumber);
+    setFormFeedback({
       type: 'success',
-      message: `Opération enregistrée et historisée dans le compte courant ${targetCompany}. Les soldes ont été recalculés.`,
+      message: `Opération enregistrée dans « ${activeRowKey} » pour ${account.company}.`,
     });
-    showToast(`Opération ajoutée au compte ${targetCompany}.`);
+    showToast(`Mouvement enregistré dans ${account.company}.`);
   };
 
   const openRectifyModal = (op: CurrentAccountOperation) => {
     setRectifyTarget(op);
-    setRectPiece(`RECT-${op.pieceNumber}`);
+    setRectPiece(op.pieceNumber ? `RECT-${op.pieceNumber}` : `RECT-${Date.now()}`);
     setRectDate(formatToday());
     setRectLabel(`Rectification · ${op.label}`);
     setRectDebit('');
     setRectCredit('');
-    setRectObs(`Régularisation de l'écriture ${op.pieceNumber}`);
-    setRectAllowBoth(false);
+    setRectObs(`Régularisation de l'écriture ${op.pieceNumber || op.label}`);
+    setRectAllowBoth(true);
     setRectError(null);
   };
 
@@ -287,12 +705,14 @@ export const CurrentAccountDetailPage: React.FC = () => {
       return;
     }
     if (d === 0 && c === 0) {
-      setRectError('Saisissez un montant au débit ou au crédit pour la rectification.');
+      setRectError(
+        'Saisissez un montant au débit ou au crédit pour la rectification.'
+      );
       return;
     }
     if (d > 0 && c > 0 && !rectAllowBoth) {
       setRectError(
-        'Une écriture rectificative ne peut pas imputer simultanément débit et crédit sans justification.'
+        'Cochez l’autorisation pour imputer simultanément débit et crédit.'
       );
       return;
     }
@@ -300,41 +720,419 @@ export const CurrentAccountDetailPage: React.FC = () => {
       setRectError('Le numéro de pièce, le libellé et le motif sont obligatoires.');
       return;
     }
+    if (!parseFrDateStrict(rectDate)) {
+      setRectError('Format de date invalide : veuillez saisir JJ/MM/AAAA.');
+      return;
+    }
+    const normalizedRectPiece = rectPiece.trim().toLowerCase();
+    const duplicateRect = currentAccountOperations.find(
+      (op) =>
+        op.accountId === rectifyTarget.accountId &&
+        op.rubrique === rectifyTarget.rubrique &&
+        op.pieceNumber.trim().toLowerCase() === normalizedRectPiece
+    );
+    if (duplicateRect) {
+      setRectError(
+        `Le numéro de pièce rectificative « ${rectPiece.trim()} » existe déjà dans cette rubrique.`
+      );
+      return;
+    }
 
     rectifyAccountOperation(rectifyTarget.id, {
       pieceNumber: rectPiece,
-      date: rectDate,
+      date: rectDate.trim(),
       label: rectLabel,
       debitFcfa: d,
       creditFcfa: c,
       observations: rectObs,
     });
     setRectifyTarget(null);
-    showToast(`Écriture rectificative enregistrée pour ${rectifyTarget.pieceNumber}.`);
+    showToast(`Écriture rectificative enregistrée.`);
   };
 
-  const netBalanceTone =
-    summary.situation === 'Dû à la compagnie'
-      ? 'text-warning'
-      : summary.situation === 'Dû par la compagnie'
-        ? 'text-light-secondary'
-        : 'text-light-on-surface';
+  const warningTotalCount =
+    consolidatedStatement.cashContractsIncompleteCount +
+    consolidatedStatement.termContractsIncompleteCount +
+    consolidatedStatement.unqualifiedContracts.length;
 
-  const netBalanceTitle =
-    summary.situation === 'Dû par la compagnie'
-      ? 'Solde dû par la compagnie'
-      : summary.situation === 'Solde nul'
-        ? 'Solde net'
-        : 'Solde exigible';
+  const renderStatementCard = (params: {
+    statementKey: string;
+    monthNumber: number | null;
+    monthBadge: string;
+    headerPeriodText: string;
+    statement: AccountStatementModel;
+  }) => {
+    const { statementKey, monthNumber, monthBadge, headerPeriodText, statement } = params;
+
+    return (
+      <section
+        key={statementKey}
+        aria-label={`Relevé ${monthBadge}`}
+        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden"
+      >
+        {/* Top Excel Header Banner (matching reference screenshot) */}
+        <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="font-label text-label-md text-light-on-surface">
+                COMPAGNIE : <strong>{account.company.toUpperCase()}</strong>
+              </span>
+              <span className="font-mono text-mono-md text-light-on-surface-variant">
+                ({account.accountNumber})
+              </span>
+              <CurrentAccountStatusBadge status={account.status} />
+            </div>
+            <span className="font-headline text-title-sm text-light-primary tracking-wide">
+              {monthBadge}
+            </span>
+          </div>
+
+          <div className="text-center border-t border-light-outline-variant pt-3">
+            <h2 className="font-headline text-title-lg text-light-on-surface tracking-wide">
+              COMPTE COURANT ASSURANCE {account.company.toUpperCase()}
+            </h2>
+            <p className="font-label text-label-lg text-light-primary mt-0.5 tabular-nums">
+              {headerPeriodText}
+            </p>
+          </div>
+        </div>
+
+        {/* 10-Row Grid */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] text-left border-collapse">
+            <thead>
+              <tr className="bg-light-surface-container-low border-b border-light-outline-variant">
+                <th
+                  scope="col"
+                  className="px-gutter-md lg:px-gutter-lg py-3 font-label text-label-md text-light-on-surface"
+                >
+                  LIBELLÉ
+                </th>
+                <th
+                  scope="col"
+                  className="px-gutter-md py-3 font-label text-label-md text-light-on-surface"
+                >
+                  N° PIÈCE
+                </th>
+                <th
+                  scope="col"
+                  className="px-gutter-md py-3 font-label text-label-md text-light-on-surface"
+                >
+                  DATE
+                </th>
+                <th
+                  scope="col"
+                  className="px-gutter-md py-3 text-right font-label text-label-md text-light-on-surface"
+                >
+                  DÉBIT (FCFA)
+                </th>
+                <th
+                  scope="col"
+                  className="px-gutter-md py-3 text-right font-label text-label-md text-light-on-surface"
+                >
+                  CRÉDIT (FCFA)
+                </th>
+                <th
+                  scope="col"
+                  className="px-gutter-md lg:px-gutter-lg py-3 text-right font-label text-label-md text-light-on-surface-variant no-print"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant">
+              {statement.rows.map((row) => {
+                const isRow10 = row.index === 10;
+                const isHighlighted = row.index === 3 || row.index === 8;
+                const isSelected =
+                  activeDrawerTarget?.rowKey === row.rowKey &&
+                  activeDrawerTarget?.monthNumber === monthNumber;
+                const isEditingInline =
+                  inlineDraft?.statementKey === statementKey &&
+                  inlineDraft?.rowKey === row.rowKey;
+
+                const canInlineEdit =
+                  !isRow10 &&
+                  row.rowKey !== 'Émissions à terme' &&
+                  row.contracts.length === 0 &&
+                  row.incompleteContracts.length === 0 &&
+                  row.operations.length <= 1;
+
+                if (isEditingInline && inlineDraft) {
+                  return (
+                    <tr key={row.rowKey} className="bg-light-primary-container/25">
+                      <td className="px-gutter-md lg:px-gutter-lg py-2.5">
+                        <div className="font-title text-title-sm text-light-primary font-semibold">
+                          {row.index}. {row.officialLabel}
+                        </div>
+                        <div className="font-body text-body-sm text-light-on-surface-variant">
+                          Saisie directe · Date réelle : {inlineDraft.realDate}
+                        </div>
+                      </td>
+                      <td className="px-gutter-md py-2">
+                        <input
+                          type="text"
+                          value={inlineDraft.pieceNumber}
+                          onChange={(e) =>
+                            setInlineDraft((d) =>
+                              d ? { ...d, pieceNumber: e.target.value } : d
+                            )
+                          }
+                          placeholder="N° pièce (optionnel)"
+                          aria-label={`N° pièce ${row.officialLabel}`}
+                          className="w-full min-w-[140px] px-2.5 py-1.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md"
+                        />
+                      </td>
+                      <td className="px-gutter-md py-2">
+                        <div className="flex flex-col gap-1">
+                          <input
+                            type="text"
+                            value={inlineDraft.displayDateText}
+                            onChange={(e) =>
+                              setInlineDraft((d) =>
+                                d ? { ...d, displayDateText: e.target.value } : d
+                              )
+                            }
+                            placeholder="Ex. Du 01/01/2026 Au 31/01/2026"
+                            aria-label={`Date affichée ${row.officialLabel}`}
+                            className="w-full min-w-[170px] px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-sm tabular-nums"
+                          />
+                          <input
+                            type="text"
+                            value={inlineDraft.realDate}
+                            onChange={(e) =>
+                              setInlineDraft((d) =>
+                                d ? { ...d, realDate: e.target.value } : d
+                              )
+                            }
+                            placeholder="Date réelle JJ/MM/AAAA"
+                            aria-label={`Date réelle ${row.officialLabel}`}
+                            className="w-full min-w-[120px] px-2.5 py-1 bg-light-surface border border-light-outline-variant rounded font-body text-body-sm tabular-nums"
+                          />
+                        </div>
+                      </td>
+                      <td className="px-gutter-md py-2 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={inlineDraft.debit}
+                          onChange={(e) =>
+                            setInlineDraft((d) =>
+                              d ? { ...d, debit: e.target.value } : d
+                            )
+                          }
+                          aria-label={`Débit ${row.officialLabel}`}
+                          className="w-32 px-2.5 py-1.5 text-right bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
+                        />
+                      </td>
+                      <td className="px-gutter-md py-2 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={inlineDraft.credit}
+                          onChange={(e) =>
+                            setInlineDraft((d) =>
+                              d ? { ...d, credit: e.target.value } : d
+                            )
+                          }
+                          aria-label={`Crédit ${row.officialLabel}`}
+                          className="w-32 px-2.5 py-1.5 text-right bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
+                        />
+                      </td>
+                      <td className="px-gutter-md lg:px-gutter-lg py-2 text-right whitespace-nowrap no-print">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleSaveInlineDraft}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-navy/90"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              check
+                            </span>
+                            <span>Valider</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setInlineDraft(null)}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low"
+                            aria-label="Annuler la modification"
+                          >
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              close
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                return (
+                  <tr
+                    key={row.rowKey}
+                    onClick={() => openRubricDetail(row, monthNumber)}
+                    className={`transition-colors ${
+                      isRow10
+                        ? 'bg-light-surface border-t-2 border-light-primary/30'
+                        : isSelected
+                          ? 'bg-light-primary-container/35 cursor-pointer'
+                          : 'hover:bg-light-surface-container-low cursor-pointer'
+                    }`}
+                  >
+                    <td className="px-gutter-md lg:px-gutter-lg py-3">
+                      <div className="flex flex-col">
+                        <span
+                          className={`font-title text-title-sm ${
+                            isRow10
+                              ? 'text-light-primary font-semibold'
+                              : isHighlighted
+                                ? 'text-light-on-surface font-semibold'
+                                : 'text-light-on-surface'
+                          }`}
+                        >
+                          {row.index}. {row.officialLabel}
+                        </span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant">
+                          {row.index === 3
+                            ? row.contracts.length > 0 || row.incompleteContracts.length > 0
+                              ? `${row.contracts.length} contrat(s) comptant${
+                                  row.operations.length > 0
+                                    ? ` · ${row.operations.length} saisie(s) manuelle(s)`
+                                    : ''
+                                }${
+                                  row.incompleteContracts.length > 0
+                                    ? ` · ${row.incompleteContracts.length} incomplet(s) exclu(s)`
+                                    : ''
+                                }`
+                              : row.operations.length > 0
+                                ? `${row.operations.length} saisie(s) manuelle(s) · Débit : Commission / Crédit : Prime TTC`
+                                : 'Contrats comptant ou saisie manuelle libre'
+                            : row.index === 4
+                              ? `${row.contracts.length} contrat(s) À terme rattaché(s) · Sans imputation D/C${
+                                  row.incompleteContracts.length > 0
+                                    ? ` · ${row.incompleteContracts.length} à compléter`
+                                    : ''
+                                }`
+                              : row.index === 8
+                                ? `${row.operations.length} mouvement(s) enregistré(s) · Saisie manuelle ou sélection de contrats`
+                                : row.index === 10
+                                  ? row.subtitle
+                                  : `${row.operations.length} écriture(s) · ${row.subtitle}`}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td
+                      className={`px-gutter-md py-3 font-mono text-mono-md whitespace-nowrap ${
+                        isHighlighted
+                          ? 'text-light-on-surface font-semibold'
+                          : 'text-light-on-surface-variant'
+                      }`}
+                    >
+                      {row.pieceNumberDisplay || '—'}
+                    </td>
+
+                    <td
+                      className={`px-gutter-md py-3 font-body text-body-md tabular-nums whitespace-nowrap ${
+                        isHighlighted
+                          ? 'text-light-on-surface font-semibold'
+                          : 'text-light-on-surface'
+                      }`}
+                    >
+                      {row.dateDisplay || '—'}
+                    </td>
+
+                    <td
+                      className={`px-gutter-md py-3 text-right font-mono text-mono-md tabular-nums whitespace-nowrap ${
+                        isRow10 && (row.debitFcfa ?? 0) > 0
+                          ? 'text-light-primary font-semibold'
+                          : isHighlighted && (row.debitFcfa ?? 0) > 0
+                            ? 'text-light-secondary font-semibold'
+                            : 'text-light-on-surface'
+                      }`}
+                    >
+                      {formatFcfa(row.debitFcfa ?? 0)}
+                    </td>
+
+                    <td
+                      className={`px-gutter-md py-3 text-right font-mono text-mono-md tabular-nums whitespace-nowrap ${
+                        isRow10 && (row.creditFcfa ?? 0) > 0
+                          ? 'text-warning font-semibold'
+                          : isHighlighted && (row.creditFcfa ?? 0) > 0
+                            ? 'text-light-secondary font-semibold'
+                            : 'text-light-on-surface'
+                      }`}
+                    >
+                      {formatFcfa(row.creditFcfa ?? 0)}
+                    </td>
+
+                    <td className="px-gutter-md lg:px-gutter-lg py-3 text-right whitespace-nowrap no-print">
+                      {!isRow10 ? (
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {canInlineEdit && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startInlineEdit(statementKey, monthNumber, row, statement);
+                              }}
+                              title="Saisie rapide en ligne"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm"
+                            >
+                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                edit
+                              </span>
+                              <span>Saisir</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openRubricDetail(row, monthNumber);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container-low font-label text-label-sm"
+                          >
+                            <span>Ouvrir</span>
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              chevron_right
+                            </span>
+                          </button>
+                        </div>
+                      ) : (
+                        <span
+                          className={`font-label text-label-sm ${
+                            statement.balanceDirection === 'D'
+                              ? 'text-light-primary'
+                              : statement.balanceDirection === 'C'
+                                ? 'text-warning'
+                                : 'text-success'
+                          }`}
+                        >
+                          {statement.closingBalanceStatus}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Top Return & Account Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+      {/* Top Return, Switcher & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm no-print">
         <button
           type="button"
           onClick={() => navigate('current-accounts')}
-          className="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-lg"
+          className="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-lg whitespace-nowrap shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             arrow_back
@@ -342,766 +1140,1032 @@ export const CurrentAccountDetailPage: React.FC = () => {
           <span>Retour aux comptes courants</span>
         </button>
 
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="switch-account"
-            className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap"
-          >
-            Compagnie :
-          </label>
-          <select
-            id="switch-account"
-            value={account.id}
-            onChange={(e) => {
-              setSelectedAccountId(e.target.value);
-              setFormAccountId(e.target.value);
-              setFeedback(null);
-            }}
-            className="px-3 py-1.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
-          >
-            {currentAccounts.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.company} ({acc.accountNumber})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Account Header */}
-      <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
-        <div>
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            <h1 className="font-headline text-headline-lg text-light-on-surface">
-              {account.company}
-            </h1>
-            <CurrentAccountStatusBadge status={account.status} />
-          </div>
-          <p className="font-body text-body-md text-light-on-surface-variant mt-1 tabular-nums">
-            Période comptable : {account.periodStart} — {account.periodEnd} · Dernière mise à
-            jour : {account.lastUpdated} · Article 559 Code CIMA
-          </p>
-        </div>
-
         <div className="flex flex-wrap items-center gap-gutter-sm">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="switch-account"
+              className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap"
+            >
+              Compagnie :
+            </label>
+            <select
+              id="switch-account"
+              value={account.id}
+              onChange={(e) => {
+                setSelectedAccountId(e.target.value);
+                setActiveDrawerTarget(null);
+                setInlineDraft(null);
+              }}
+              className="px-3 py-1.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+            >
+              {currentAccounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.company} ({acc.accountNumber})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center gap-gutter-xs px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"
+            className="inline-flex items-center gap-gutter-xs px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap shrink-0"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               picture_as_pdf
             </span>
-            <span>Exporter en PDF</span>
+            <span>Exporter PDF</span>
           </button>
+
           <button
             type="button"
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-gutter-xs px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"
+            className="inline-flex items-center gap-gutter-xs px-4 py-2 bg-light-primary text-light-on-primary rounded font-label text-label-md hover:bg-brand-navy/90 whitespace-nowrap shrink-0"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               table_view
             </span>
-            <span>Exporter en Excel</span>
+            <span>Exporter Excel (.xlsx)</span>
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('bordereaux')}
-            className="inline-flex items-center gap-gutter-xs px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"
-          >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              receipt_long
-            </span>
-            <span>Bordereaux</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigate('current-account-reconciliation', { accountId: account.id })
+        </div>
+      </div>
+
+      {/* Period Filter & Flexible Layout Bar */}
+      <section
+        aria-label="Sélection de la période du relevé"
+        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm no-print"
+      >
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <span className="font-label text-label-md text-light-on-surface">
+            Période :
+          </span>
+
+          <select
+            aria-label="Mode de période"
+            value={periodScope.mode}
+            onChange={(e) =>
+              handlePeriodModeChange(e.target.value as StatementPeriodMode)
             }
-            className="inline-flex items-center gap-gutter-xs px-3.5 py-2 bg-light-secondary text-light-on-secondary rounded font-label text-label-md hover:bg-light-secondary/90 whitespace-nowrap"
+            className="px-3 py-1.5 bg-light-surface border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
           >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              compare_arrows
-            </span>
-            <span>Effectuer un rapprochement</span>
-          </button>
-          <button
-            type="button"
-            onClick={scrollToNewOperation}
-            className="inline-flex items-center gap-gutter-xs px-4 py-2 bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-brand-navy/90 whitespace-nowrap"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              add
-            </span>
-            <span>Ajouter une opération</span>
-          </button>
-        </div>
-      </section>
+            <option value="month">Mensuel</option>
+            <option value="quarter">Trimestriel</option>
+            <option value="year">Annuel (Exercice)</option>
+            <option value="custom">Période personnalisée</option>
+            <option value="all">Toutes périodes</option>
+          </select>
 
-      {/* 5 KPI Cards */}
-      <section
-        aria-label="Synthèse du compte courant"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-gutter-md items-stretch"
-      >
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Solde à nouveau
-          </span>
-          <p className="font-headline text-headline-md text-light-on-surface tabular-nums">
-            {formatFcfa(summary.openingBalanceAmount)}
-          </p>
-          <span className="font-body text-body-sm text-light-on-surface-variant">
-            {summary.openingBalanceDirection === 'C'
-              ? 'Créditeur · Dû à la compagnie'
-              : summary.openingBalanceDirection === 'D'
-                ? 'Débiteur · Dû par la compagnie'
-                : 'Solde nul à l’ouverture'}
-          </span>
-        </article>
-
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Total débit
-          </span>
-          <p className="font-headline text-headline-md text-light-primary tabular-nums">
-            {formatFcfa(summary.totalDebit)}
-          </p>
-          <span className="font-body text-body-sm text-light-on-surface-variant">
-            Commissions, sinistres, fonds
-          </span>
-        </article>
-
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Total crédit
-          </span>
-          <p className="font-headline text-headline-md text-light-primary tabular-nums">
-            {formatFcfa(summary.totalCredit)}
-          </p>
-          <span className="font-body text-body-sm text-light-on-surface-variant">
-            Primes, recours, arriérés
-          </span>
-        </article>
-
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            {netBalanceTitle}
-          </span>
-          <p className={`font-headline text-headline-md tabular-nums ${netBalanceTone}`}>
-            {formatFcfa(summary.netBalanceAbs)}
-          </p>
-          <span className={`font-body text-body-sm ${netBalanceTone}`}>
-            {summary.directionLetter === 'C'
-              ? 'Solde créditeur · Dû à la compagnie'
-              : summary.directionLetter === 'D'
-                ? 'Solde débiteur · Dû par la compagnie'
-                : 'Compte équilibré (0 FCFA)'}
-          </span>
-        </article>
-
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Nombre d&apos;opérations
-          </span>
-          <p className="font-headline text-display-md-mobile text-light-on-surface tabular-nums">
-            {summary.operationsCount}
-          </p>
-          <span className="font-body text-body-sm text-light-on-surface-variant">
-            Toutes historisées
-          </span>
-        </article>
-      </section>
-
-      {/* CIMA Balance Legend */}
-      <section
-        aria-label="Légende du sens du solde"
-        className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
-      >
-        <div className="flex flex-wrap items-center gap-gutter-lg">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-light-secondary shrink-0" />
-            <span className="font-body text-body-sm text-light-on-surface">
-              <strong>Solde débiteur (Débit &gt; Crédit) :</strong> somme due{' '}
-              <strong>par la compagnie</strong> au cabinet
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-warning shrink-0" />
-            <span className="font-body text-body-sm text-light-on-surface">
-              <strong>Solde créditeur (Crédit &gt; Débit) :</strong> somme due{' '}
-              <strong>à la compagnie</strong> par le cabinet
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-light-outline shrink-0" />
-            <span className="font-body text-body-sm text-light-on-surface">
-              <strong>Solde nul :</strong> compte équilibré (0 FCFA)
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Article 559 CIMA Operations Table */}
-      <section
-        aria-label="Tableau des opérations du compte courant"
-        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden"
-      >
-        <div className="px-gutter-md lg:px-gutter-lg py-gutter-md border-b border-light-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 className="font-headline text-title-lg text-light-on-surface">
-              Compte courant détaillé (Structure Article 559 Code CIMA)
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Les opérations validées sont historisées ; toute rectification génère une
-              écriture traçable.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+          {periodScope.mode === 'month' && (
             <select
-              aria-label="Filtrer par rubrique CIMA"
-              value={rubriqueFilter}
-              onChange={(e) => setRubriqueFilter(e.target.value as 'all' | CimaRubrique)}
+              aria-label="Mois"
+              value={periodScope.month}
+              onChange={(e) => {
+                setPeriodScope((prev) => ({ ...prev, month: Number(e.target.value) }));
+                setInlineDraft(null);
+              }}
               className="px-3 py-1.5 bg-light-surface border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
             >
-              <option value="all">Toutes les rubriques (Art. 559)</option>
-              {CIMA_RUBRIQUE_META.map((meta) => (
-                <option key={meta.key} value={meta.key}>
-                  {meta.title}
+              {FRENCH_MONTHS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
                 </option>
               ))}
             </select>
-          </div>
-        </div>
+          )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1120px] text-left border-collapse">
-            <thead>
-              <tr className="bg-light-surface border-b border-light-outline-variant">
-                <th
-                  scope="col"
-                  className="px-gutter-md lg:px-gutter-lg py-3 whitespace-nowrap font-label text-label-md text-light-on-surface-variant"
-                >
-                  Libellé / Rubrique CIMA
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md py-3 whitespace-nowrap font-label text-label-md text-light-on-surface-variant"
-                >
-                  Numéro de pièce
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md py-3 whitespace-nowrap font-label text-label-md text-light-on-surface-variant"
-                >
-                  Date
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md py-3 whitespace-nowrap text-right font-label text-label-md text-light-on-surface-variant"
-                >
-                  Débit (FCFA)
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md py-3 whitespace-nowrap text-right font-label text-label-md text-light-on-surface-variant"
-                >
-                  Crédit (FCFA)
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md py-3 whitespace-nowrap text-right font-label text-label-md text-light-on-surface-variant"
-                >
-                  Solde progressif
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md py-3 whitespace-nowrap font-label text-label-md text-light-on-surface-variant"
-                >
-                  Observations
-                </th>
-                <th
-                  scope="col"
-                  className="px-gutter-md lg:px-gutter-lg py-3 whitespace-nowrap text-right font-label text-label-md text-light-on-surface-variant"
-                >
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {visibleOperations.map((op) => {
-                const meta = getRubriqueMeta(op.rubrique);
-                const runTone =
-                  op.runningDirection === 'C'
-                    ? 'text-warning'
-                    : op.runningDirection === 'D'
-                      ? 'text-light-secondary'
-                      : 'text-light-on-surface';
-
-                return (
-                  <tr
-                    key={op.id}
-                    className={
-                      op.isOpeningBalance
-                        ? 'bg-light-surface-container-low/40'
-                        : op.rectifiesOperationId
-                          ? 'bg-info-container/20 hover:bg-light-surface-container-low'
-                          : 'hover:bg-light-surface-container-low'
-                    }
-                  >
-                    <td className="px-gutter-md lg:px-gutter-lg py-3.5">
-                      <div className="flex flex-col">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-title text-title-sm text-light-on-surface">
-                            {meta?.title ?? op.rubrique}
-                          </span>
-                          {op.rectifiesOperationId && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-info-container text-on-info-container font-label text-label-sm">
-                              Rectificatif
-                            </span>
-                          )}
-                        </div>
-                        {!op.isOpeningBalance && (
-                          <span className="font-body text-body-sm text-light-on-surface-variant">
-                            {op.label}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-gutter-md py-3.5 font-mono text-mono-md text-light-on-surface-variant whitespace-nowrap">
-                      {op.pieceNumber}
-                    </td>
-                    <td className="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface tabular-nums whitespace-nowrap">
-                      {op.date}
-                    </td>
-                    <td className="px-gutter-md py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap">
-                      {op.debitFcfa > 0 ? formatFcfa(op.debitFcfa) : '—'}
-                    </td>
-                    <td className="px-gutter-md py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap">
-                      {op.creditFcfa > 0 ? formatFcfa(op.creditFcfa) : '—'}
-                    </td>
-                    <td
-                      className={`px-gutter-md py-3.5 text-right font-mono text-mono-md tabular-nums whitespace-nowrap ${runTone}`}
-                    >
-                      {formatFcfa(op.runningBalanceAbs)}{' '}
-                      {op.runningDirection !== 'N' ? `(${op.runningDirection})` : ''}
-                    </td>
-                    <td className="px-gutter-md py-3.5 font-body text-body-sm text-light-on-surface-variant">
-                      <div className="flex flex-col gap-0.5">
-                        <span>{op.observations || '—'}</span>
-                        {(op.contractRef || op.claimRef || op.attachmentName) && (
-                          <span className="font-mono text-label-sm text-light-outline">
-                            {[op.contractRef, op.claimRef, op.attachmentName]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-gutter-md lg:px-gutter-lg py-3.5 text-right whitespace-nowrap">
-                      {op.isOpeningBalance ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-light-surface text-light-on-surface-variant font-label text-label-sm">
-                          Historisé
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => openRectifyModal(op)}
-                          className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"
-                        >
-                          Rectifier
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {/* 10. Solde exigible ou dû par la compagnie */}
-              <tr className="bg-light-surface border-t-2 border-light-primary/30 font-semibold">
-                <td className="px-gutter-md lg:px-gutter-lg py-4">
-                  <span className="font-title text-title-sm text-light-primary">
-                    10. Solde exigible ou dû par la compagnie
-                  </span>
-                </td>
-                <td className="px-gutter-md py-4 font-mono text-mono-md text-light-on-surface-variant whitespace-nowrap">
-                  CLOT-11-2026
-                </td>
-                <td className="px-gutter-md py-4 font-body text-body-md text-light-on-surface tabular-nums whitespace-nowrap">
-                  {account.periodEnd}
-                </td>
-                <td className="px-gutter-md py-4 text-right font-mono text-mono-md text-light-primary tabular-nums whitespace-nowrap">
-                  {formatFcfa(summary.totalDebit)}
-                </td>
-                <td className="px-gutter-md py-4 text-right font-mono text-mono-md text-light-primary tabular-nums whitespace-nowrap">
-                  {formatFcfa(summary.totalCredit)}
-                </td>
-                <td
-                  className={`px-gutter-md py-4 text-right font-mono text-mono-md tabular-nums whitespace-nowrap ${netBalanceTone}`}
-                >
-                  {formatFcfa(summary.netBalanceAbs)} (
-                  {summary.situation === 'Dû à la compagnie'
-                    ? `Dû à ${account.company.split(' ')[0]}`
-                    : summary.situation === 'Dû par la compagnie'
-                      ? `Dû par ${account.company.split(' ')[0]}`
-                      : 'Solde nul'}
-                  )
-                </td>
-                <td className="px-gutter-md py-4 font-body text-body-sm text-light-on-surface">
-                  Débit = dû par la compagnie · Crédit = dû à la compagnie
-                </td>
-                <td className="px-gutter-md lg:px-gutter-lg py-4 text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate('current-account-reconciliation', {
-                        accountId: account.id,
-                      })
-                    }
-                    className="px-2.5 py-1.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-sm hover:bg-light-secondary/90 whitespace-nowrap"
-                  >
-                    Rapprocher
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Manual Operation Entry Form */}
-      <section
-        id="nouvelle-operation"
-        ref={formSectionRef}
-        aria-label="Ajouter une opération au compte courant"
-        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-light-outline-variant pb-gutter-md">
-          <div>
-            <h2 className="font-headline text-headline-md text-light-on-surface">
-              Enregistrer une nouvelle opération
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Saisie manuelle historisée. Aucun montant négatif n&apos;est autorisé ; une
-              opération ordinaire s&apos;impute au débit ou au crédit uniquement.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-surface-container-low text-light-primary font-label text-label-sm whitespace-nowrap self-start sm:self-auto">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              history
-            </span>
-            <span>Traçabilité activée</span>
-          </span>
-        </div>
-
-        <form
-          onSubmit={handleSubmitOperation}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md"
-        >
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-company"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Compagnie d&apos;assurance *
-            </label>
+          {periodScope.mode === 'quarter' && (
             <select
-              id="op-company"
-              required
-              value={formAccountId}
-              onChange={(e) => setFormAccountId(e.target.value)}
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+              aria-label="Trimestre"
+              value={periodScope.quarter}
+              onChange={(e) => {
+                setPeriodScope((prev) => ({
+                  ...prev,
+                  quarter: Number(e.target.value) as 1 | 2 | 3 | 4,
+                }));
+                setInlineDraft(null);
+              }}
+              className="px-3 py-1.5 bg-light-surface border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
             >
-              {currentAccounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.company}
-                </option>
-              ))}
+              <option value={1}>T1 (Jan — Mar)</option>
+              <option value={2}>T2 (Avr — Juin)</option>
+              <option value={3}>T3 (Juil — Sep)</option>
+              <option value={4}>T4 (Oct — Déc)</option>
             </select>
-          </div>
+          )}
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-rubrique"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Rubrique de l&apos;opération (Art. 559) *
-            </label>
+          {(periodScope.mode === 'month' ||
+            periodScope.mode === 'quarter' ||
+            periodScope.mode === 'year') && (
             <select
-              id="op-rubrique"
-              required
-              value={rubrique}
-              onChange={(e) => setRubrique(e.target.value as CimaRubrique)}
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+              aria-label="Année"
+              value={periodScope.year}
+              onChange={(e) => {
+                setPeriodScope((prev) => ({ ...prev, year: Number(e.target.value) }));
+                setInlineDraft(null);
+              }}
+              className="px-3 py-1.5 bg-light-surface border border-light-outline-variant rounded font-label text-label-md text-light-on-surface tabular-nums"
             >
-              {CIMA_RUBRIQUE_META.map((meta) => (
-                <option key={meta.key} value={meta.key}>
-                  {meta.title}
+              {availableYears.map((y) => (
+                <option key={y} value={y}>
+                  {y}
                 </option>
               ))}
             </select>
-          </div>
+          )}
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-piece"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Numéro de pièce *
-            </label>
-            <input
-              id="op-piece"
-              ref={pieceInputRef}
-              type="text"
-              required
-              value={pieceNumber}
-              onChange={(e) => setPieceNumber(e.target.value)}
-              placeholder="Ex. BEC-2026-115"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-date"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Date de l&apos;opération (JJ/MM/AAAA) *
-            </label>
-            <input
-              id="op-date"
-              type="text"
-              required
-              value={opDate}
-              onChange={(e) => setOpDate(e.target.value)}
-              placeholder="02/12/2026"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5 md:col-span-2">
-            <label
-              htmlFor="op-label"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Libellé détaillé *
-            </label>
-            <input
-              id="op-label"
-              type="text"
-              required
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="Ex. Commission sur bordereau comptant Auto — Client Mamadou Ndiaye"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-debit"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Montant au débit (FCFA)
-            </label>
-            <input
-              id="op-debit"
-              type="number"
-              min="0"
-              step="1"
-              value={debitInput}
-              onChange={(e) => setDebitInput(e.target.value)}
-              placeholder="0"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface tabular-nums"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-credit"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Montant au crédit (FCFA)
-            </label>
-            <input
-              id="op-credit"
-              type="number"
-              min="0"
-              step="1"
-              value={creditInput}
-              onChange={(e) => setCreditInput(e.target.value)}
-              placeholder="0"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface tabular-nums"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-contract"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Référence du contrat (facultative)
-            </label>
-            <input
-              id="op-contract"
-              type="text"
-              list="assurflow-contracts-refs"
-              value={contractRef}
-              onChange={(e) => setContractRef(e.target.value)}
-              placeholder="Ex. SUNU-AUTO-2026-041"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface"
-            />
-            <datalist id="assurflow-contracts-refs">
-              {contracts.map((ct) => (
-                <option key={ct.id} value={ct.reference}>
-                  {ct.company} · {ct.type}
-                </option>
-              ))}
-            </datalist>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-client"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Référence du client (facultative)
-            </label>
-            <input
-              id="op-client"
-              type="text"
-              list="assurflow-clients-refs"
-              value={clientRef}
-              onChange={(e) => setClientRef(e.target.value)}
-              placeholder="Ex. Ibrahima Fall"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
-            />
-            <datalist id="assurflow-clients-refs">
-              {clients.map((cl) => (
-                <option key={cl.id} value={cl.name} />
-              ))}
-            </datalist>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-claim"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Référence du sinistre (facultative)
-            </label>
-            <input
-              id="op-claim"
-              type="text"
-              list="assurflow-claims-refs"
-              value={claimRef}
-              onChange={(e) => setClaimRef(e.target.value)}
-              placeholder="Ex. SIN-2026-034"
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface"
-            />
-            <datalist id="assurflow-claims-refs">
-              {claims.map((clm) => (
-                <option key={clm.id} value={clm.reference}>
-                  {clm.company} · {clm.type}
-                </option>
-              ))}
-            </datalist>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="op-doc"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Pièce justificative (facultative)
-            </label>
-            <input
-              id="op-doc"
-              type="file"
-              onChange={(e) =>
-                setAttachmentName(e.target.files?.[0]?.name ?? '')
-              }
-              className="px-2 py-1.5 bg-light-surface border border-light-outline-variant rounded font-body text-body-sm text-light-on-surface-variant"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5 md:col-span-2 lg:col-span-3">
-            <label
-              htmlFor="op-comment"
-              className="font-label text-label-md text-light-on-surface"
-            >
-              Commentaire &amp; justification
-            </label>
-            <textarea
-              id="op-comment"
-              rows={2}
-              value={observations}
-              onChange={(e) => setObservations(e.target.value)}
-              placeholder="Précisez le contexte de l'opération ou la justification d'une écriture rectificative..."
-              className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
-            />
-          </div>
-
-          <div className="md:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-2">
-            <label className="inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant cursor-pointer">
+          {periodScope.mode === 'custom' && (
+            <div className="flex flex-wrap items-center gap-2">
               <input
-                type="checkbox"
-                checked={allowBoth}
-                onChange={(e) => setAllowBoth(e.target.checked)}
-                className="rounded border-light-outline-variant text-light-primary focus:ring-light-primary"
+                type="text"
+                aria-label="Date début"
+                value={periodScope.customStart}
+                onChange={(e) =>
+                  setPeriodScope((prev) => ({ ...prev, customStart: e.target.value }))
+                }
+                placeholder="Du JJ/MM/AAAA"
+                className="w-32 px-2.5 py-1.5 bg-light-surface border border-light-outline-variant rounded font-body text-body-sm tabular-nums"
               />
-              <span>
-                Cas exceptionnel justifié : autoriser la saisie simultanée au débit et au
-                crédit
-              </span>
-            </label>
-            <div className="flex items-center gap-gutter-sm">
+              <input
+                type="text"
+                aria-label="Date fin"
+                value={periodScope.customEnd}
+                onChange={(e) =>
+                  setPeriodScope((prev) => ({ ...prev, customEnd: e.target.value }))
+                }
+                placeholder="Au JJ/MM/AAAA"
+                className="w-32 px-2.5 py-1.5 bg-light-surface border border-light-outline-variant rounded font-body text-body-sm tabular-nums"
+              />
+            </div>
+          )}
+
+          {(periodScope.mode === 'quarter' || periodScope.mode === 'year') && (
+            <div className="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
               <button
                 type="button"
-                onClick={handleResetForm}
-                className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+                onClick={() => {
+                  setMultiMonthLayout('stacked');
+                  setInlineDraft(null);
+                }}
+                className={`px-2.5 py-1 rounded font-label text-label-sm whitespace-nowrap ${
+                  multiMonthLayout === 'stacked'
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
               >
-                Réinitialiser
+                Mois empilés
               </button>
               <button
-                type="submit"
-                className="inline-flex items-center gap-gutter-xs px-5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-navy/90 whitespace-nowrap"
+                type="button"
+                onClick={() => {
+                  setMultiMonthLayout('consolidated');
+                  setInlineDraft(null);
+                }}
+                className={`px-2.5 py-1 rounded font-label text-label-sm whitespace-nowrap ${
+                  multiMonthLayout === 'consolidated'
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
               >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  save
-                </span>
-                <span>Enregistrer l&apos;opération</span>
+                Vue consolidée
               </button>
             </div>
+          )}
+        </div>
+
+        <span className="font-body text-body-sm text-light-on-surface-variant">
+          Utilisez « Saisir » en ligne ou cliquez sur une rubrique pour éditer librement.
+        </span>
+      </section>
+
+      {!consolidatedStatement.period.valid && (
+        <div
+          role="alert"
+          className="rounded-md p-gutter-md border bg-light-error-container border-light-error/30 text-light-on-error-container font-body text-body-md"
+        >
+          {consolidatedStatement.period.error}
+        </div>
+      )}
+
+      {/* Incomplete / Unqualified Contracts Alert */}
+      {warningTotalCount > 0 && (
+        <section
+          aria-label="Contrats à compléter ou qualifier"
+          className="rounded-md p-gutter-md border border-warning/30 bg-warning-container/40 flex flex-col gap-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-on-warning-container">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                warning
+              </span>
+              <span className="font-label text-label-lg">
+                {warningTotalCount} contrat(s) historique(s) ou incomplet(s) sur cette période ne sont pas imputés aux calculs
+              </span>
+            </div>
+            <span className="font-body text-body-sm text-on-warning-container">
+              Aucun montant fictif n&apos;est généré pour les données manquantes.
+            </span>
           </div>
 
-          {feedback && (
-            <p
-              role="status"
-              className={`md:col-span-2 lg:col-span-3 px-3 py-2 rounded font-body text-body-sm ${
-                feedback.type === 'error'
-                  ? 'bg-light-error-container text-light-on-error-container'
-                  : 'bg-success-container text-on-success-container'
-              }`}
-            >
-              {feedback.message}
-            </p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ...consolidatedStatement.rows[2].incompleteContracts,
+              ...consolidatedStatement.rows[3].incompleteContracts,
+              ...consolidatedStatement.unqualifiedContracts,
+            ].map((item) => (
+              <button
+                key={item.contract.id}
+                type="button"
+                onClick={() =>
+                  navigate('contracts', { contractId: item.contract.id })
+                }
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-lowest border border-warning/40 text-light-on-surface hover:border-light-primary font-body text-body-sm"
+              >
+                <span className="font-mono text-mono-md text-light-primary">
+                  {item.contract.reference}
+                </span>
+                <span>({item.clientName})</span>
+                <span className="text-warning">· Compléter</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Stacked Monthly Statements (Model Reference) or Single Consolidated Statement */}
+      {isStackedActive ? (
+        <div className="flex flex-col gap-gutter-lg">
+          {stackedStatements.map((item) =>
+            renderStatementCard({
+              statementKey: `month-${periodScope.year}-${item.month}`,
+              monthNumber: item.month,
+              monthBadge: item.monthLabel,
+              headerPeriodText: item.headerPeriodText,
+              statement: item.statement,
+            })
           )}
-        </form>
-      </section>
+        </div>
+      ) : (
+        renderStatementCard({
+          statementKey: 'consolidated',
+          monthNumber: periodScope.mode === 'month' ? periodScope.month : null,
+          monthBadge: consolidatedStatement.period.badgeLabel,
+          headerPeriodText: consolidatedStatement.period.headerPeriodText,
+          statement: consolidatedStatement,
+        })
+      )}
+
+      {/* Slide-Over Rubric Detail Drawer */}
+      {activeRow && drawerStatement && activeDrawerTarget && (
+        <div
+          className="fixed inset-0 z-40 flex justify-end bg-light-on-surface/35 no-print"
+          onClick={() => setActiveDrawerTarget(null)}
+        >
+          <aside
+            aria-label={`Détail de la rubrique ${activeRow.officialLabel}`}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-3xl h-full bg-light-surface-container-lowest border-l border-light-outline-variant overflow-y-auto flex flex-col"
+          >
+            {/* Drawer Header */}
+            <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface flex items-start justify-between gap-gutter-md sticky top-0 z-10">
+              <div>
+                <p className="font-label text-label-sm text-light-primary">
+                  {account.company} · {drawerStatement.period.badgeLabel}
+                </p>
+                <h2 className="font-headline text-title-lg text-light-on-surface mt-0.5">
+                  {activeRow.index}. {activeRow.officialLabel}
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                  {activeRow.subtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDrawerTarget(null)}
+                aria-label="Fermer le détail"
+                className="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            {/* Drawer Body */}
+            <div className="p-gutter-lg flex flex-col gap-gutter-lg">
+              {/* CASE 1: ÉMISSIONS COMPTANT (Contract-fed + Manual Entry) */}
+              {activeRow.rowKey === 'Émissions comptant' && (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+                    <div className="p-3 rounded border border-light-outline-variant bg-light-surface">
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        Prime nette (contrats)
+                      </span>
+                      <p className="font-mono text-mono-md text-light-on-surface font-semibold tabular-nums mt-1">
+                        {formatFcfa(activeRow.totals?.netPremiumFcfa ?? 0)}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded border border-light-outline-variant bg-light-surface">
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        Accessoires (contrats)
+                      </span>
+                      <p className="font-mono text-mono-md text-light-on-surface font-semibold tabular-nums mt-1">
+                        {formatFcfa(activeRow.totals?.accessoriesFcfa ?? 0)}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded border border-light-outline-variant bg-light-surface">
+                      <span className="font-label text-label-sm text-light-primary">
+                        Total Débit (Commission)
+                      </span>
+                      <p className="font-mono text-mono-md text-light-primary font-semibold tabular-nums mt-1">
+                        {formatFcfa(activeRow.debitFcfa ?? 0)}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded border border-light-outline-variant bg-light-surface">
+                      <span className="font-label text-label-sm text-light-secondary">
+                        Total Crédit (Prime TTC)
+                      </span>
+                      <p className="font-mono text-mono-md text-light-secondary font-semibold tabular-nums mt-1">
+                        {formatFcfa(activeRow.creditFcfa ?? 0)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Linked Comptant Contracts */}
+                  {activeRow.contracts.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-headline text-title-md text-light-on-surface">
+                          Contrats Comptant inclus ({activeRow.contracts.length})
+                        </h3>
+                        <span className="font-body text-body-sm text-light-on-surface-variant">
+                          Filtrés sur la date d&apos;effet
+                        </span>
+                      </div>
+
+                      <div className="border border-light-outline-variant rounded overflow-x-auto">
+                        <table className="w-full min-w-[680px] text-left border-collapse">
+                          <thead>
+                            <tr className="bg-light-surface border-b border-light-outline-variant">
+                              <th className="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">
+                                Assuré
+                              </th>
+                              <th className="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">
+                                N° police
+                              </th>
+                              <th className="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">
+                                Date d&apos;effet
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-on-surface-variant">
+                                Prime nette
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-on-surface-variant">
+                                Accessoires
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-primary">
+                                Commission
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-secondary">
+                                Prime TTC
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-on-surface-variant">
+                                Contrat
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-light-outline-variant">
+                            {activeRow.contracts.map((item) => (
+                              <tr key={item.contract.id} className="hover:bg-light-surface-container-low">
+                                <td className="px-3 py-2.5 font-body text-body-sm text-light-on-surface">
+                                  <div>{item.clientName}</div>
+                                  {item.settledByOperationPiece && (
+                                    <span className="font-label text-label-sm text-success">
+                                      Réglé ({item.settledByOperationPiece})
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-3 py-2.5 font-mono text-mono-md text-light-on-surface whitespace-nowrap">
+                                  {item.contract.reference}
+                                </td>
+                                <td className="px-3 py-2.5 font-body text-body-sm tabular-nums whitespace-nowrap">
+                                  {item.contract.startDate}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono text-mono-md tabular-nums whitespace-nowrap">
+                                  {formatFcfa(item.netPremiumFcfa ?? 0).replace(' FCFA', '')}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono text-mono-md tabular-nums whitespace-nowrap">
+                                  {formatFcfa(item.accessoriesFcfa ?? 0).replace(' FCFA', '')}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono text-mono-md text-light-primary tabular-nums whitespace-nowrap">
+                                  {formatFcfa(item.commissionFcfa ?? 0).replace(' FCFA', '')}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono text-mono-md text-light-secondary tabular-nums whitespace-nowrap">
+                                  {formatFcfa(item.ttcPremiumFcfa ?? 0).replace(' FCFA', '')}
+                                </td>
+                                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      navigate('contracts', { contractId: item.contract.id })
+                                    }
+                                    className="px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container-low font-label text-label-sm"
+                                  >
+                                    Voir le contrat
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeRow.incompleteContracts.length > 0 && (
+                    <div className="p-gutter-md rounded border border-warning/30 bg-warning-container/30 flex flex-col gap-2">
+                      <h4 className="font-label text-label-md text-on-warning-container">
+                        Contrats Comptant incomplets exclus des totaux ({activeRow.incompleteContracts.length})
+                      </h4>
+                      <div className="flex flex-col gap-1.5">
+                        {activeRow.incompleteContracts.map((item) => (
+                          <div
+                            key={item.contract.id}
+                            className="flex flex-wrap items-center justify-between gap-2 text-body-sm"
+                          >
+                            <span className="font-body text-light-on-surface">
+                              <strong className="font-mono">{item.contract.reference}</strong> ·{' '}
+                              {item.clientName} ({item.contract.startDate}) — {item.missingReason}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate('contracts', { contractId: item.contract.id })
+                              }
+                              className="font-label text-label-sm text-light-primary hover:underline"
+                            >
+                              Compléter le contrat
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeRow.legacyManualOperations.length > 0 && (
+                    <details className="border border-light-outline-variant rounded bg-light-surface">
+                      <summary className="px-3 py-2.5 cursor-pointer font-label text-label-md text-light-on-surface-variant">
+                        Écritures historiques de démonstration ({activeRow.legacyManualOperations.length}) — isolées
+                      </summary>
+                      <div className="p-3 border-t border-light-outline-variant flex flex-col gap-2">
+                        {activeRow.legacyManualOperations.map((op) => (
+                          <div
+                            key={op.id}
+                            className="p-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-wrap items-center justify-between gap-2 text-body-sm"
+                          >
+                            <div>
+                              <span className="font-mono text-light-primary">{op.pieceNumber}</span>{' '}
+                              · <span className="tabular-nums">{op.date}</span> · {op.label}
+                              <p className="text-light-on-surface-variant">{op.observations}</p>
+                            </div>
+                            <div className="font-mono tabular-nums text-right">
+                              <div>Débit : {formatFcfa(op.debitFcfa)}</div>
+                              <div>Crédit : {formatFcfa(op.creditFcfa)}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </>
+              )}
+
+              {/* CASE 2: ÉMISSIONS À TERME (Contracts attached without Debit/Credit imputation) */}
+              {activeRow.rowKey === 'Émissions à terme' && (
+                <>
+                  <div className="p-gutter-md rounded border border-info/30 bg-info-container/40 text-on-info-container font-body text-body-sm">
+                    Les contrats avec mode d&apos;émission <strong>À terme</strong> dont la date d&apos;effet correspond à la période sont rattachés ci-dessous. Aucun montant Débit/Crédit n&apos;est imputé.
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-headline text-title-md text-light-on-surface">
+                      Contrats À terme rattachés ({activeRow.contracts.length})
+                    </h3>
+
+                    {activeRow.contracts.length > 0 ? (
+                      <div className="border border-light-outline-variant rounded overflow-x-auto">
+                        <table className="w-full min-w-[640px] text-left border-collapse">
+                          <thead>
+                            <tr className="bg-light-surface border-b border-light-outline-variant">
+                              <th className="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">
+                                Assuré
+                              </th>
+                              <th className="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">
+                                N° police
+                              </th>
+                              <th className="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">
+                                Date d&apos;effet
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-on-surface-variant">
+                                Prime TTC (informative)
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-on-surface-variant">
+                                Commission (informative)
+                              </th>
+                              <th className="px-3 py-2 text-right font-label text-label-sm text-light-on-surface-variant">
+                                Contrat
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-light-outline-variant">
+                            {activeRow.contracts.map((item) => (
+                              <tr key={item.contract.id} className="hover:bg-light-surface-container-low">
+                                <td className="px-3 py-2.5 font-body text-body-sm text-light-on-surface">
+                                  {item.clientName}
+                                </td>
+                                <td className="px-3 py-2.5 font-mono text-mono-md text-light-on-surface whitespace-nowrap">
+                                  {item.contract.reference}
+                                </td>
+                                <td className="px-3 py-2.5 font-body text-body-sm tabular-nums whitespace-nowrap">
+                                  {item.contract.startDate}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono text-mono-md tabular-nums whitespace-nowrap">
+                                  {item.ttcPremiumFcfa != null
+                                    ? formatFcfa(item.ttcPremiumFcfa)
+                                    : 'À compléter'}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono text-mono-md tabular-nums whitespace-nowrap">
+                                  {item.commissionFcfa != null
+                                    ? formatFcfa(item.commissionFcfa)
+                                    : 'À compléter'}
+                                </td>
+                                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      navigate('contracts', { contractId: item.contract.id })
+                                    }
+                                    className="px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container-low font-label text-label-sm"
+                                  >
+                                    Voir le contrat
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="p-gutter-md rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface-variant">
+                        Aucun contrat À terme enregistré sur cette période pour {account.company}.
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* MANUAL ENTRY & OPERATIONS LIST FOR RUBRICS 1, 2, 3 (Émissions comptant), 5, 6, 7, 8 (Mouvements de fonds), 9 */}
+              {activeRow.rowKey !== 'Émissions à terme' &&
+                activeRow.rowKey !== 'SOLDE_DU_COMPAGNIE' && (
+                  <>
+                    {/* Recorded Operations List */}
+                    <div className="flex flex-col gap-2">
+                      <h3 className="font-headline text-title-md text-light-on-surface">
+                        {activeRow.rowKey === 'Émissions comptant'
+                          ? `Saisies manuelles Émissions comptant (${activeRow.operations.length})`
+                          : `Opérations enregistrées sur la période (${activeRow.operations.length})`}
+                      </h3>
+
+                      {activeRow.operations.length > 0 ? (
+                        <div className="flex flex-col gap-2">
+                          {activeRow.operations.map((op) => (
+                            <div
+                              key={op.id}
+                              className="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-2"
+                            >
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-mono text-mono-md text-light-primary font-semibold">
+                                      {op.pieceNumber || 'Sans N° pièce'}
+                                    </span>
+                                    <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                                      {op.displayDateText || op.date}
+                                    </span>
+                                    {op.rectifiesOperationId && (
+                                      <span className="font-label text-label-sm text-light-secondary">
+                                        · Rectificatif
+                                      </span>
+                                    )}
+                                    {op.sourceMode === 'contract-selection' && (
+                                      <span className="font-label text-label-sm text-success">
+                                        · Contrats sélectionnés
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="font-body text-body-md text-light-on-surface mt-0.5">
+                                    {op.label}
+                                  </p>
+                                  {op.observations && (
+                                    <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                                      {op.observations}
+                                    </p>
+                                  )}
+                                  {Array.isArray(op.settledContractIds) &&
+                                    op.settledContractIds.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                                        {op.settledContractIds.map((cid) => {
+                                          const cObj = contracts.find((c) => c.id === cid);
+                                          if (!cObj) return null;
+                                          return (
+                                            <button
+                                              key={cid}
+                                              type="button"
+                                              onClick={() =>
+                                                navigate('contracts', { contractId: cid })
+                                              }
+                                              className="px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-label-sm text-light-primary hover:border-light-primary"
+                                            >
+                                              {cObj.reference}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                </div>
+
+                                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                  <div className="font-mono text-mono-md tabular-nums text-right">
+                                    <div>Débit : {formatFcfa(op.debitFcfa)}</div>
+                                    <div>Crédit : {formatFcfa(op.creditFcfa)}</div>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEditingOpInDrawer(op)}
+                                      className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container-low font-label text-label-sm"
+                                    >
+                                      Modifier
+                                    </button>
+                                    {!op.isOpeningBalance && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openRectifyModal(op)}
+                                        className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm"
+                                      >
+                                        Rectifier
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        deleteAccountOperation(op.id);
+                                        if (editingOpId === op.id) {
+                                          resetDrawerForm(
+                                            activeRow.rowKey as CimaRubrique,
+                                            activeDrawerTarget.monthNumber
+                                          );
+                                        }
+                                        showToast('Écriture supprimée.');
+                                      }}
+                                      className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container/40 font-label text-label-sm"
+                                    >
+                                      Supprimer
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-gutter-md rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface-variant">
+                          {activeRow.rowKey === 'Émissions comptant'
+                            ? 'Aucune saisie manuelle enregistrée sur cette période. Utilisez le formulaire ci-dessous pour ajouter une écriture Émissions comptant.'
+                            : 'Aucun mouvement enregistré dans cette rubrique sur la période sélectionnée.'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Targeted Entry / Edit Form */}
+                    <form
+                      onSubmit={handleSubmitDrawerOperation}
+                      className="border border-light-outline-variant rounded-md p-gutter-md bg-light-surface flex flex-col gap-gutter-md"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-headline text-title-md text-light-on-surface">
+                          {editingOpId
+                            ? `Modifier l'écriture · ${activeRow.officialLabel}`
+                            : activeRow.rowKey === 'Mouvements de fonds'
+                              ? 'Enregistrer un mouvement des fonds'
+                              : activeRow.rowKey === 'Émissions comptant'
+                                ? 'Saisie manuelle · Émissions comptant'
+                                : `Ajouter une écriture · ${activeRow.officialLabel}`}
+                        </h3>
+
+                        {activeRow.rowKey === 'Mouvements de fonds' && !editingOpId && (
+                          <div className="inline-flex rounded border border-light-outline-variant bg-light-surface-container-lowest p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setEntryMode('manual')}
+                              className={`px-2.5 py-1 rounded font-label text-label-sm ${
+                                entryMode === 'manual'
+                                  ? 'bg-light-primary text-light-on-primary'
+                                  : 'text-light-on-surface-variant'
+                              }`}
+                            >
+                              Saisie manuelle
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEntryMode('contracts')}
+                              className={`px-2.5 py-1 rounded font-label text-label-sm ${
+                                entryMode === 'contracts'
+                                  ? 'bg-light-primary text-light-on-primary'
+                                  : 'text-light-on-surface-variant'
+                              }`}
+                            >
+                              Sélection de contrats
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {formFeedback && (
+                        <div
+                          role="alert"
+                          className={`p-3 rounded border font-body text-body-sm ${
+                            formFeedback.type === 'error'
+                              ? 'bg-light-error-container border-light-error/30 text-light-on-error-container'
+                              : 'bg-success-container border-success/30 text-on-success-container'
+                          }`}
+                        >
+                          {formFeedback.message}
+                        </div>
+                      )}
+
+                      {activeRow.rowKey === 'Mouvements de fonds' &&
+                        entryMode === 'manual' &&
+                        !editingOpId && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest">
+                            <span className="font-body text-body-sm text-light-on-surface-variant">
+                              Saisissez librement Débit / Crédit (ex. Débit = Prime TTC, Crédit = Commission).
+                            </span>
+                            {(drawerStatement.emissionsCashDebitFcfa > 0 ||
+                              drawerStatement.emissionsCashCreditFcfa > 0) && (
+                              <button
+                                type="button"
+                                onClick={handleCopyEmissionsToFunds}
+                                className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-primary hover:bg-light-surface-container-low font-label text-label-sm whitespace-nowrap"
+                              >
+                                Reprendre Émissions comptant (D ↔ C)
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                      {activeRow.rowKey === 'Mouvements de fonds' &&
+                        entryMode === 'contracts' &&
+                        !editingOpId && (
+                          <div className="flex flex-col gap-2">
+                            <p className="font-body text-body-sm text-light-on-surface-variant">
+                              Cochez les contrats Comptant réglés : Débit = Prime TTC, Crédit = Commission.
+                            </p>
+
+                            {cashContractsForFunds.length > 0 ? (
+                              <div className="max-h-56 overflow-y-auto border border-light-outline-variant rounded bg-light-surface-container-lowest divide-y divide-light-outline-variant">
+                                {cashContractsForFunds.map((item) => {
+                                  const alreadySettled = item.isFullySettled;
+                                  const checked = selectedContractIds.includes(
+                                    item.contract.id
+                                  );
+                                  return (
+                                    <label
+                                      key={item.contract.id}
+                                      className={`px-3 py-2 flex items-center justify-between gap-2 text-body-sm ${
+                                        alreadySettled
+                                          ? 'opacity-60 bg-light-surface cursor-not-allowed'
+                                          : 'hover:bg-light-surface-container-low cursor-pointer'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-2.5">
+                                        <input
+                                          type="checkbox"
+                                          disabled={alreadySettled}
+                                          checked={checked}
+                                          onChange={() =>
+                                            toggleContractSelection(item.contract.id)
+                                          }
+                                          className="rounded border-light-outline-variant text-light-primary"
+                                        />
+                                        <div>
+                                          <div className="font-mono text-mono-md text-light-on-surface">
+                                            {item.contract.reference}
+                                          </div>
+                                          <div className="text-light-on-surface-variant">
+                                            {item.clientName} · Effet {item.contract.startDate}
+                                            {alreadySettled
+                                              ? ` · Soldé (${item.settledPieces.join(', ')})`
+                                              : item.isPartiallySettled
+                                                ? ` · Acompte partiel (${item.settledPieces.join(', ')})`
+                                                : ''}
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div className="text-right font-mono tabular-nums whitespace-nowrap">
+                                        <div className="text-light-on-surface">
+                                          D : {formatFcfa(alreadySettled ? (item.ttcPremiumFcfa ?? 0) : item.remainingDebitFcfa)}
+                                        </div>
+                                        <div className="text-light-secondary">
+                                          C : {formatFcfa(alreadySettled ? (item.commissionFcfa ?? 0) : item.remainingCreditFcfa)}
+                                        </div>
+                                      </div>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="p-3 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm text-light-on-surface-variant">
+                                Aucun contrat Comptant disponible pour {account.company}. Utilisez la « Saisie manuelle ».
+                              </div>
+                            )}
+
+                            <label className="inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant">
+                              <input
+                                type="checkbox"
+                                checked={partialPaymentOverride}
+                                onChange={(e) =>
+                                  setPartialPaymentOverride(e.target.checked)
+                                }
+                                className="rounded border-light-outline-variant text-light-primary"
+                              />
+                              <span>
+                                Ajuster manuellement les montants (en cas d&apos;acompte partiel)
+                              </span>
+                            </label>
+                          </div>
+                        )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-label-md text-light-on-surface">
+                            N° pièce (optionnel)
+                          </span>
+                          <input
+                            type="text"
+                            value={pieceNumber}
+                            onChange={(e) => setPieceNumber(e.target.value)}
+                            placeholder={
+                              activeRow.rowKey === 'Émissions comptant'
+                                ? 'Ex. Exercice Janvier 2026'
+                                : 'Ex. VIR-2026-041'
+                            }
+                            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-label-md text-light-on-surface">
+                            Date réelle (JJ/MM/AAAA) *
+                          </span>
+                          <input
+                            type="text"
+                            required
+                            value={opDate}
+                            onChange={(e) => setOpDate(e.target.value)}
+                            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md tabular-nums"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-label-md text-light-on-surface">
+                            Libellé *
+                          </span>
+                          <input
+                            type="text"
+                            required
+                            value={label}
+                            onChange={(e) => setLabel(e.target.value)}
+                            placeholder="Objet de l'écriture..."
+                            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-label-md text-light-on-surface">
+                            Date / Période affichée (optionnel)
+                          </span>
+                          <input
+                            type="text"
+                            value={displayDateText}
+                            onChange={(e) => setDisplayDateText(e.target.value)}
+                            placeholder="Ex. Du 01/01/2026 Au 31/01/2026"
+                            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md tabular-nums"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-label-md text-light-on-surface">
+                            {activeRow.rowKey === 'Émissions comptant'
+                              ? 'Débit — Commission (FCFA)'
+                              : activeRow.rowKey === 'Mouvements de fonds'
+                                ? 'Débit — Prime TTC (FCFA)'
+                                : 'Débit (FCFA)'}
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={debitInput}
+                            readOnly={
+                              activeRow.rowKey === 'Mouvements de fonds' &&
+                              entryMode === 'contracts' &&
+                              !partialPaymentOverride &&
+                              !editingOpId
+                            }
+                            onChange={(e) => setDebitInput(e.target.value)}
+                            placeholder="0"
+                            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-label-md text-light-on-surface">
+                            {activeRow.rowKey === 'Émissions comptant'
+                              ? 'Crédit — Prime TTC (FCFA)'
+                              : activeRow.rowKey === 'Mouvements de fonds'
+                                ? 'Crédit — Commission (FCFA)'
+                                : 'Crédit (FCFA)'}
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={creditInput}
+                            readOnly={
+                              activeRow.rowKey === 'Mouvements de fonds' &&
+                              entryMode === 'contracts' &&
+                              !partialPaymentOverride &&
+                              !editingOpId
+                            }
+                            onChange={(e) => setCreditInput(e.target.value)}
+                            placeholder="0"
+                            className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
+                          />
+                        </label>
+                      </div>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-label-md text-light-on-surface">
+                          Observations / Justificatif
+                        </span>
+                        <input
+                          type="text"
+                          value={observations}
+                          onChange={(e) => setObservations(e.target.value)}
+                          placeholder="Référence virement, bordereau ou remarque..."
+                          className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md"
+                        />
+                      </label>
+
+                      <div className="flex justify-end gap-gutter-sm">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            resetDrawerForm(
+                              activeRow.rowKey as CimaRubrique,
+                              activeDrawerTarget.monthNumber
+                            )
+                          }
+                          className="px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md"
+                        >
+                          {editingOpId ? 'Annuler modification' : 'Réinitialiser'}
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-navy/90"
+                        >
+                          {editingOpId
+                            ? 'Enregistrer les modifications'
+                            : "Enregistrer l'opération"}
+                        </button>
+                      </div>
+                    </form>
+                  </>
+                )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Rectification Modal */}
       {rectifyTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md">
-          <div className="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md no-print">
+          <div className="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
             <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
               <div>
-                <h3 className="font-headline text-title-lg text-light-on-surface">
-                  Écriture rectificative — {rectifyTarget.pieceNumber}
-                </h3>
+                <h2 className="font-headline text-title-lg text-light-on-surface">
+                  Rectifier {rectifyTarget.pieceNumber || rectifyTarget.label}
+                </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Rubrique : {rectifyTarget.rubrique} (l&apos;écriture initiale reste
-                  historisée).
+                  Une écriture rectificative traçable sera ajoutée sans effacer l&apos;historique.
                 </p>
               </div>
               <button
@@ -1114,120 +2178,100 @@ export const CurrentAccountDetailPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleConfirmRectify} className="p-gutter-lg flex flex-col gap-gutter-md">
+            <form
+              onSubmit={handleConfirmRectify}
+              className="p-gutter-lg flex flex-col gap-gutter-md"
+            >
+              {rectError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded bg-light-error-container text-light-on-error-container font-body text-body-sm"
+                >
+                  {rectError}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">
-                    Pièce rectificative *
-                  </span>
+                  <span className="font-label text-label-md">N° pièce rectificative *</span>
                   <input
                     type="text"
                     required
                     value={rectPiece}
                     onChange={(e) => setRectPiece(e.target.value)}
-                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md"
+                    className="px-3 py-2 border border-light-outline-variant rounded font-mono text-mono-md"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">
-                    Date (JJ/MM/AAAA) *
-                  </span>
+                  <span className="font-label text-label-md">Date *</span>
                   <input
                     type="text"
                     required
                     value={rectDate}
                     onChange={(e) => setRectDate(e.target.value)}
-                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md tabular-nums"
+                    className="px-3 py-2 border border-light-outline-variant rounded font-body text-body-md tabular-nums"
                   />
                 </label>
               </div>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">
-                  Libellé de l&apos;écriture rectificative *
-                </span>
+                <span className="font-label text-label-md">Libellé *</span>
                 <input
                   type="text"
                   required
                   value={rectLabel}
                   onChange={(e) => setRectLabel(e.target.value)}
-                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md"
+                  className="px-3 py-2 border border-light-outline-variant rounded font-body text-body-md"
                 />
               </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">
-                    Ajustement Débit (FCFA)
-                  </span>
+                  <span className="font-label text-label-md">Débit (FCFA)</span>
                   <input
                     type="number"
                     min="0"
-                    step="1"
                     value={rectDebit}
                     onChange={(e) => setRectDebit(e.target.value)}
-                    placeholder="0"
-                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
+                    className="px-3 py-2 border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">
-                    Ajustement Crédit (FCFA)
-                  </span>
+                  <span className="font-label text-label-md">Crédit (FCFA)</span>
                   <input
                     type="number"
                     min="0"
-                    step="1"
                     value={rectCredit}
                     onChange={(e) => setRectCredit(e.target.value)}
-                    placeholder="0"
-                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
+                    className="px-3 py-2 border border-light-outline-variant rounded font-mono text-mono-md tabular-nums"
                   />
                 </label>
               </div>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">
-                  Motif de la rectification *
-                </span>
-                <textarea
-                  rows={2}
+                <span className="font-label text-label-md">Motif de régularisation *</span>
+                <input
+                  type="text"
                   required
                   value={rectObs}
                   onChange={(e) => setRectObs(e.target.value)}
-                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-sm"
+                  className="px-3 py-2 border border-light-outline-variant rounded font-body text-body-md"
                 />
               </label>
-
-              <label className="inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rectAllowBoth}
-                  onChange={(e) => setRectAllowBoth(e.target.checked)}
-                  className="rounded border-light-outline-variant text-light-primary"
-                />
-                <span>Cas exceptionnel justifié : autoriser débit et crédit simultanés</span>
-              </label>
-
-              {rectError && (
-                <p className="px-3 py-2 rounded bg-light-error-container text-light-on-error-container font-body text-body-sm">
-                  {rectError}
-                </p>
-              )}
 
               <div className="flex justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
                 <button
                   type="button"
                   onClick={() => setRectifyTarget(null)}
-                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low"
+                  className="px-4 py-2 rounded border border-light-outline-variant font-label text-label-md"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-navy/90"
+                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
                 >
-                  Créer l&apos;écriture rectificative
+                  Valider la rectification
                 </button>
               </div>
             </form>

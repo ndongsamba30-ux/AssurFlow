@@ -9,9 +9,21 @@ import {
   parseRateInput,
   resolveCommissionRateSource,
 } from '../utils/contractFinancials';
+import {
+  getCompatibleInsuranceTypes,
+  getSelectableCompanies,
+} from '../utils/referentials';
 
 export const AddContractPage: React.FC = () => {
-  const { clients, navParams, navigate, addContract, showToast } = useApp();
+  const {
+    clients,
+    insuranceCompanies,
+    insuranceTypes,
+    navParams,
+    navigate,
+    addContract,
+    showToast,
+  } = useApp();
 
   const initialClientId =
     navParams.preselectedClientId &&
@@ -48,7 +60,25 @@ export const AddContractPage: React.FC = () => {
 
   const selectedClient = clients.find((c) => c.id === clientId);
 
-  const referenceRate = useMemo(() => getReferenceCommissionRate(type), [type]);
+  const selectableCompanies = useMemo(
+    () => getSelectableCompanies(insuranceCompanies),
+    [insuranceCompanies]
+  );
+
+  const selectedCompanyObj = useMemo(
+    () => insuranceCompanies.find((c) => c.name === company),
+    [insuranceCompanies, company]
+  );
+
+  const compatibleTypes = useMemo(
+    () => getCompatibleInsuranceTypes(insuranceTypes, insuranceCompanies, company || null),
+    [insuranceTypes, insuranceCompanies, company]
+  );
+
+  const referenceRate = useMemo(
+    () => getReferenceCommissionRate(type, insuranceTypes, selectedCompanyObj?.id ?? null),
+    [type, insuranceTypes, selectedCompanyObj?.id]
+  );
 
   const parsedNetPremium = useMemo(() => parseFcfaInput(netPremiumText), [netPremiumText]);
   const parsedAccessories = useMemo(() => parseFcfaInput(accessoriesText), [accessoriesText]);
@@ -68,9 +98,36 @@ export const AddContractPage: React.FC = () => {
     [parsedNetPremium, parsedAccessories, parsedCommissionRate]
   );
 
+  const handleCompanyChange = (nextCompany: InsuranceCompany) => {
+    setCompany(nextCompany);
+    const nextCompObj = insuranceCompanies.find((c) => c.name === nextCompany);
+    const nextCompatible = getCompatibleInsuranceTypes(
+      insuranceTypes,
+      insuranceCompanies,
+      nextCompany || null
+    );
+    const stillValid = nextCompatible.some((t) => t.name === type);
+    const nextType = stillValid ? type : (nextCompatible[0]?.name ?? 'Automobile');
+    if (!stillValid) {
+      setType(nextType);
+    }
+    if (!isRateManuallyEdited) {
+      const nextRef = getReferenceCommissionRate(
+        nextType,
+        insuranceTypes,
+        nextCompObj?.id ?? null
+      );
+      setCommissionRateText(nextRef !== null ? String(nextRef) : '');
+    }
+  };
+
   const handleTypeChange = (nextType: ContractType) => {
     setType(nextType);
-    const nextRefRate = getReferenceCommissionRate(nextType);
+    const nextRefRate = getReferenceCommissionRate(
+      nextType,
+      insuranceTypes,
+      selectedCompanyObj?.id ?? null
+    );
     if (!isRateManuallyEdited) {
       setCommissionRateText(nextRefRate !== null ? String(nextRefRate) : '');
     }
@@ -126,7 +183,12 @@ export const AddContractPage: React.FC = () => {
     }
 
     const savedReference = reference.trim();
-    const rateSource = resolveCommissionRateSource(type, parsedCommissionRate);
+    const rateSource = resolveCommissionRateSource(
+      type,
+      parsedCommissionRate,
+      insuranceTypes,
+      selectedCompanyObj?.id ?? null
+    );
 
     addContract(
       {
@@ -161,7 +223,11 @@ export const AddContractPage: React.FC = () => {
       setNetPremiumText('');
       setAccessoriesText('');
       setTtcPremiumText('');
-      const currentRefRate = getReferenceCommissionRate(type);
+      const currentRefRate = getReferenceCommissionRate(
+        type,
+        insuranceTypes,
+        selectedCompanyObj?.id ?? null
+      );
       setCommissionRateText(currentRefRate !== null ? String(currentRefRate) : '');
       setIsRateManuallyEdited(false);
       setAdditionalInfo('');
@@ -323,44 +389,61 @@ export const AddContractPage: React.FC = () => {
                 />
               </label>
 
-              <label className="flex flex-col gap-gutter-xs w-full">
-                <span className="font-label text-label-md text-light-on-surface">
-                  Compagnie d&apos;assurance *
-                </span>
+              <div className="flex flex-col gap-gutter-xs w-full">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Compagnie d&apos;assurance *
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('settings', { initialTab: 'compagnies' })}
+                    className="font-label text-label-sm text-light-secondary hover:underline"
+                  >
+                    Gérer
+                  </button>
+                </div>
                 <select
                   required
                   value={company}
-                  onChange={(e) => setCompany(e.target.value as InsuranceCompany)}
+                  onChange={(e) => handleCompanyChange(e.target.value as InsuranceCompany)}
                   className="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:border-light-primary"
                 >
                   <option value="">Choisir une compagnie...</option>
-                  <option value="AXA Sénégal">AXA Sénégal</option>
-                  <option value="NSIA Assurances">NSIA Assurances</option>
-                  <option value="SUNU Assurances">SUNU Assurances</option>
-                  <option value="Allianz Sénégal">Allianz Sénégal</option>
-                  <option value="Sonam">Sonam</option>
-                  <option value="Askia Assurances">Askia Assurances</option>
+                  {selectableCompanies.map((comp) => (
+                    <option key={comp.name} value={comp.name}>
+                      {comp.name}
+                    </option>
+                  ))}
                 </select>
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-gutter-xs w-full">
-                <span className="font-label text-label-md text-light-on-surface">
-                  Type d&apos;assurance *
-                </span>
+              <div className="flex flex-col gap-gutter-xs w-full">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Type d&apos;assurance *
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('settings', { initialTab: 'types' })}
+                    className="font-label text-label-sm text-light-secondary hover:underline"
+                  >
+                    Gérer
+                  </button>
+                </div>
                 <select
                   required
                   value={type}
                   onChange={(e) => handleTypeChange(e.target.value as ContractType)}
                   className="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface focus:border-light-primary"
                 >
-                  <option value="Automobile">Automobile</option>
-                  <option value="Santé">Santé</option>
-                  <option value="Habitation">Habitation</option>
-                  <option value="Multirisque pro">Multirisque professionnelle</option>
-                  <option value="Responsabilité civile">Responsabilité civile</option>
-                  <option value="Autre">Autre</option>
+                  {compatibleTypes.map((t) => (
+                    <option key={t.id} value={t.name}>
+                      {t.name}
+                      {t.companyId !== null && t.companyName ? ` (${t.companyName})` : ''}
+                    </option>
+                  ))}
                 </select>
-              </label>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
@@ -654,7 +737,7 @@ export const AddContractPage: React.FC = () => {
                 )}
 
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Formule : (Prime nette + Accessoires) × Taux. Distinction stricte avec la prime TTC.
+                  Formule : (Prime nette × Taux) + Accessoires. Distinction stricte avec la prime TTC.
                 </p>
               </div>
             </div>

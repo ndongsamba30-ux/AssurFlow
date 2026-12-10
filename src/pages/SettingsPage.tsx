@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Collaborator } from '../types';
+import { Collaborator, InsuranceCompanyItem, InsuranceTypeItem } from '../types';
+import { findSimilarCompanyNames } from '../utils/referentials';
 
 type SettingsTab =
   | 'profil'
   | 'cabinet'
+  | 'compagnies'
+  | 'types'
   | 'preferences'
   | 'collaborateurs'
   | 'notifications'
@@ -13,6 +16,8 @@ type SettingsTab =
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'profil', label: 'Profil utilisateur' },
   { id: 'cabinet', label: 'Informations du cabinet' },
+  { id: 'compagnies', label: "Compagnies d'assurance" },
+  { id: 'types', label: "Types d'assurance" },
   { id: 'preferences', label: 'Préférences générales' },
   { id: 'collaborateurs', label: 'Utilisateurs et collaborateurs' },
   { id: 'notifications', label: 'Notifications' },
@@ -27,6 +32,10 @@ export const SettingsPage: React.FC = () => {
     generalPrefs,
     notificationPrefs,
     collaborators,
+    contracts,
+    currentAccounts,
+    insuranceCompanies,
+    insuranceTypes,
     updateProfile,
     updateCabinet,
     updateGeneralPrefs,
@@ -34,6 +43,12 @@ export const SettingsPage: React.FC = () => {
     addCollaborator,
     cycleCollaboratorRole,
     toggleCollaboratorActive,
+    addInsuranceCompany,
+    updateInsuranceCompany,
+    toggleInsuranceCompanyActive,
+    addInsuranceType,
+    updateInsuranceType,
+    toggleInsuranceTypeActive,
     showToast,
   } = useApp();
 
@@ -86,7 +101,178 @@ export const SettingsPage: React.FC = () => {
   const [confPwd, setConfPwd] = useState('');
   const [pwdError, setPwdError] = useState<string | null>(null);
 
+  // Tab Compagnies
+  const [companyModalOpen, setCompanyModalOpen] = useState(false);
+  const [editingCompany, setEditingCompany] = useState<InsuranceCompanyItem | null>(null);
+  const [compName, setCompName] = useState('');
+  const [compCode, setCompCode] = useState('');
+  const [compPhone, setCompPhone] = useState('');
+  const [compEmail, setCompEmail] = useState('');
+  const [compAddress, setCompAddress] = useState('');
+  const [compNotes, setCompNotes] = useState('');
+  const [compError, setCompError] = useState<string | null>(null);
+
+  // Tab Types d'assurance
+  const [typeScopeFilter, setTypeScopeFilter] = useState<'all' | 'general' | string>('all');
+  const [typeModalOpen, setTypeModalOpen] = useState(false);
+  const [editingType, setEditingType] = useState<InsuranceTypeItem | null>(null);
+  const [typeName, setTypeName] = useState('');
+  const [typeScopeCompanyId, setTypeScopeCompanyId] = useState<string>('general');
+  const [typeRefRate, setTypeRefRate] = useState('');
+  const [typeError, setTypeError] = useState<string | null>(null);
+
   const initials = `${firstName[0] ?? 'M'}${lastName[0] ?? 'D'}`.toUpperCase();
+
+  const similarCompaniesWarning = useMemo(
+    () => findSimilarCompanyNames(insuranceCompanies, compName, editingCompany?.id),
+    [insuranceCompanies, compName, editingCompany?.id]
+  );
+
+  const legacyUnregisteredCompanies = useMemo(() => {
+    const knownNames = new Set(insuranceCompanies.map((c) => c.name.trim().toLowerCase()));
+    const legacySet = new Set<string>();
+    contracts.forEach((ct) => {
+      if (ct.company && !knownNames.has(ct.company.trim().toLowerCase())) {
+        legacySet.add(ct.company.trim());
+      }
+    });
+    currentAccounts.forEach((acc) => {
+      if (acc.company && !knownNames.has(acc.company.trim().toLowerCase())) {
+        legacySet.add(acc.company.trim());
+      }
+    });
+    return Array.from(legacySet);
+  }, [insuranceCompanies, contracts, currentAccounts]);
+
+  const filteredTypes = useMemo(() => {
+    return insuranceTypes.filter((t) => {
+      if (typeScopeFilter === 'all') return true;
+      if (typeScopeFilter === 'general') return t.companyId === null;
+      return t.companyId === typeScopeFilter;
+    });
+  }, [insuranceTypes, typeScopeFilter]);
+
+  const openAddCompanyModal = (prefillName = '') => {
+    setEditingCompany(null);
+    setCompName(prefillName);
+    setCompCode('');
+    setCompPhone('');
+    setCompEmail('');
+    setCompAddress('');
+    setCompNotes('');
+    setCompError(null);
+    setCompanyModalOpen(true);
+  };
+
+  const openEditCompanyModal = (comp: InsuranceCompanyItem) => {
+    setEditingCompany(comp);
+    setCompName(comp.name);
+    setCompCode(comp.code);
+    setCompPhone(comp.phone ?? '');
+    setCompEmail(comp.email ?? '');
+    setCompAddress(comp.address ?? '');
+    setCompNotes(comp.notes ?? '');
+    setCompError(null);
+    setCompanyModalOpen(true);
+  };
+
+  const handleSaveCompany = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCompError(null);
+    if (editingCompany) {
+      const res = updateInsuranceCompany(editingCompany.id, {
+        name: compName,
+        code: compCode,
+        phone: compPhone.trim() || undefined,
+        email: compEmail.trim() || undefined,
+        address: compAddress.trim() || undefined,
+        notes: compNotes.trim() || undefined,
+      });
+      if (!res.ok) {
+        setCompError(res.error);
+        return;
+      }
+      setCompanyModalOpen(false);
+      showToast(`Compagnie « ${compName.trim()} » mise à jour.`);
+    } else {
+      const res = addInsuranceCompany({
+        name: compName,
+        code: compCode,
+        phone: compPhone,
+        email: compEmail,
+        address: compAddress,
+        notes: compNotes,
+      });
+      if (!res.ok) {
+        setCompError(res.error);
+        return;
+      }
+      setCompanyModalOpen(false);
+      showToast(`Compagnie « ${res.company.name} » ajoutée au référentiel.`);
+    }
+  };
+
+  const openAddTypeModal = () => {
+    setEditingType(null);
+    setTypeName('');
+    setTypeScopeCompanyId('general');
+    setTypeRefRate('');
+    setTypeError(null);
+    setTypeModalOpen(true);
+  };
+
+  const openEditTypeModal = (t: InsuranceTypeItem) => {
+    setEditingType(t);
+    setTypeName(t.name);
+    setTypeScopeCompanyId(t.companyId ?? 'general');
+    setTypeRefRate(
+      t.referenceCommissionRatePercent != null ? String(t.referenceCommissionRatePercent) : ''
+    );
+    setTypeError(null);
+    setTypeModalOpen(true);
+  };
+
+  const handleSaveType = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTypeError(null);
+    let parsedRate: number | null = null;
+    if (typeRefRate.trim() !== '') {
+      const n = Number(typeRefRate.trim().replace(',', '.'));
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        setTypeError('Le taux indicatif doit être compris entre 0 et 100 %.');
+        return;
+      }
+      parsedRate = n;
+    }
+
+    const companyId = typeScopeCompanyId === 'general' ? null : typeScopeCompanyId;
+
+    if (editingType) {
+      const res = updateInsuranceType(editingType.id, {
+        name: typeName,
+        companyId,
+        referenceCommissionRatePercent: parsedRate,
+      });
+      if (!res.ok) {
+        setTypeError(res.error);
+        return;
+      }
+      setTypeModalOpen(false);
+      showToast(`Type d'assurance « ${typeName.trim()} » mis à jour.`);
+    } else {
+      const res = addInsuranceType({
+        name: typeName,
+        companyId,
+        referenceCommissionRatePercent: parsedRate,
+      });
+      if (!res.ok) {
+        setTypeError(res.error);
+        return;
+      }
+      setTypeModalOpen(false);
+      showToast(`Type d'assurance « ${res.insuranceType.name} » ajouté.`);
+    }
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -433,6 +619,318 @@ export const SettingsPage: React.FC = () => {
               </button>
             </div>
           </form>
+        </section>
+      )}
+
+      {/* Section Compagnies d'assurance */}
+      {activeTab === 'compagnies' && (
+        <section className="flex flex-col gap-gutter-md">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h2 className="font-headline text-title-md text-light-on-surface">
+                Compagnies d&apos;assurance
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Ajoutez et administrez les compagnies disponibles dans les contrats, les filtres,
+                les exports Excel et les comptes courants.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openAddCompanyModal()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-md self-start sm:self-auto whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                add_business
+              </span>
+              <span>Ajouter une compagnie</span>
+            </button>
+          </div>
+
+          <div className="p-3.5 rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-sm text-light-on-surface-variant">
+            Les noms historiques portés sur les anciens contrats et comptes courants sont toujours
+            conservés à l&apos;identique. La désactivation d&apos;une compagnie la masque uniquement
+            pour les nouveaux contrats sans altérer l&apos;historique existant.
+          </div>
+
+          {legacyUnregisteredCompanies.length > 0 && (
+            <div className="p-3.5 rounded-md bg-warning-container/40 border border-warning/30 flex flex-col gap-2">
+              <p className="font-label text-label-md text-on-warning-container">
+                Dénominations historiques détectées dans les comptes ou contrats existants :
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {legacyUnregisteredCompanies.map((legacyName) => (
+                  <button
+                    key={legacyName}
+                    type="button"
+                    onClick={() => openAddCompanyModal(legacyName)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface"
+                  >
+                    <span>{legacyName}</span>
+                    <span className="text-light-primary">+ Référencer</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[880px] text-left border-collapse">
+                <thead>
+                  <tr className="bg-light-surface border-b border-light-outline-variant">
+                    <th className="px-gutter-lg py-3 font-label text-label-md text-light-on-surface-variant">
+                      Nom de la compagnie
+                    </th>
+                    <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
+                      Code
+                    </th>
+                    <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
+                      Coordonnées
+                    </th>
+                    <th className="px-gutter-md py-3 text-right font-label text-label-md text-light-on-surface-variant">
+                      Contrats liés
+                    </th>
+                    <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
+                      Statut
+                    </th>
+                    <th className="px-gutter-lg py-3 text-right font-label text-label-md text-light-on-surface-variant">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant">
+                  {insuranceCompanies.map((comp) => {
+                    const linkedContracts = contracts.filter(
+                      (ct) => ct.company === comp.name
+                    ).length;
+                    return (
+                      <tr key={comp.id} className="hover:bg-light-surface-container-low">
+                        <td className="px-gutter-lg py-3.5">
+                          <div className="flex flex-col">
+                            <span className="font-title text-title-sm text-light-on-surface">
+                              {comp.name}
+                            </span>
+                            {comp.notes && (
+                              <span className="font-body text-body-sm text-light-on-surface-variant">
+                                {comp.notes}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-gutter-md py-3.5 font-mono text-mono-md text-light-primary">
+                          {comp.code}
+                        </td>
+                        <td className="px-gutter-md py-3.5 font-body text-body-sm text-light-on-surface-variant">
+                          {[comp.phone, comp.email].filter(Boolean).join(' · ') || '—'}
+                        </td>
+                        <td className="px-gutter-md py-3.5 text-right font-mono text-mono-md tabular-nums">
+                          {linkedContracts}
+                        </td>
+                        <td className="px-gutter-md py-3.5">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm ${
+                              comp.active
+                                ? 'bg-success-container text-on-success-container'
+                                : 'bg-light-surface-variant text-light-on-surface-variant'
+                            }`}
+                          >
+                            {comp.active ? 'Active' : 'Désactivée'}
+                          </span>
+                        </td>
+                        <td className="px-gutter-lg py-3.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-gutter-xs">
+                            <button
+                              type="button"
+                              onClick={() => openEditCompanyModal(comp)}
+                              className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"
+                            >
+                              Modifier
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleInsuranceCompanyActive(comp.id);
+                                showToast(
+                                  comp.active
+                                    ? `Compagnie « ${comp.name} » désactivée (anciens contrats conservés).`
+                                    : `Compagnie « ${comp.name} » réactivée.`
+                                );
+                              }}
+                              className={`px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md ${
+                                comp.active
+                                  ? 'text-light-error hover:bg-light-error-container'
+                                  : 'text-light-secondary hover:bg-light-surface-container-low'
+                              }`}
+                            >
+                              {comp.active ? 'Désactiver' : 'Réactiver'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section Types d'assurance */}
+      {activeTab === 'types' && (
+        <section className="flex flex-col gap-gutter-md">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h2 className="font-headline text-title-md text-light-on-surface">
+                Types d&apos;assurance et branches
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Créez des types généraux utilisables par toutes les compagnies ou des types
+                spécifiques rattachés à une compagnie précise.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openAddTypeModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-md self-start sm:self-auto whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                add_circle
+              </span>
+              <span>Ajouter un type d&apos;assurance</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="filter-type-scope"
+                className="font-label text-label-md text-light-on-surface-variant"
+              >
+                Périmètre :
+              </label>
+              <select
+                id="filter-type-scope"
+                value={typeScopeFilter}
+                onChange={(e) => setTypeScopeFilter(e.target.value)}
+                className="px-3 py-1.5 bg-light-surface border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
+              >
+                <option value="all">Tous les types ({insuranceTypes.length})</option>
+                <option value="general">Types généraux (toutes compagnies)</option>
+                {insuranceCompanies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Spécifique à {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <span className="font-body text-body-sm text-light-on-surface-variant">
+              Les taux indicatifs restent facultatifs et modifiables sur chaque contrat.
+            </span>
+          </div>
+
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left border-collapse">
+                <thead>
+                  <tr className="bg-light-surface border-b border-light-outline-variant">
+                    <th className="px-gutter-lg py-3 font-label text-label-md text-light-on-surface-variant">
+                      Type d&apos;assurance
+                    </th>
+                    <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
+                      Rattachement
+                    </th>
+                    <th className="px-gutter-md py-3 text-right font-label text-label-md text-light-on-surface-variant">
+                      Taux indicatif
+                    </th>
+                    <th className="px-gutter-md py-3 text-right font-label text-label-md text-light-on-surface-variant">
+                      Contrats liés
+                    </th>
+                    <th className="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">
+                      Statut
+                    </th>
+                    <th className="px-gutter-lg py-3 text-right font-label text-label-md text-light-on-surface-variant">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant">
+                  {filteredTypes.map((t) => {
+                    const linkedCount = contracts.filter((ct) => ct.type === t.name).length;
+                    return (
+                      <tr key={t.id} className="hover:bg-light-surface-container-low">
+                        <td className="px-gutter-lg py-3.5 font-title text-title-sm text-light-on-surface">
+                          {t.name}
+                        </td>
+                        <td className="px-gutter-md py-3.5">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded font-label text-label-sm ${
+                              t.companyId === null
+                                ? 'bg-light-surface-container-low text-light-primary'
+                                : 'bg-info-container text-on-info-container'
+                            }`}
+                          >
+                            {t.companyId === null
+                              ? 'Général (toutes compagnies)'
+                              : `Spécifique : ${t.companyName ?? 'Compagnie'}`}
+                          </span>
+                        </td>
+                        <td className="px-gutter-md py-3.5 text-right font-mono text-mono-md tabular-nums text-light-on-surface-variant">
+                          {t.referenceCommissionRatePercent != null
+                            ? `${t.referenceCommissionRatePercent} %`
+                            : '—'}
+                        </td>
+                        <td className="px-gutter-md py-3.5 text-right font-mono text-mono-md tabular-nums">
+                          {linkedCount}
+                        </td>
+                        <td className="px-gutter-md py-3.5">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm ${
+                              t.active
+                                ? 'bg-success-container text-on-success-container'
+                                : 'bg-light-surface-variant text-light-on-surface-variant'
+                            }`}
+                          >
+                            {t.active ? 'Actif' : 'Désactivé'}
+                          </span>
+                        </td>
+                        <td className="px-gutter-lg py-3.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-gutter-xs">
+                            <button
+                              type="button"
+                              onClick={() => openEditTypeModal(t)}
+                              className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"
+                            >
+                              Modifier
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleInsuranceTypeActive(t.id);
+                                showToast(
+                                  t.active
+                                    ? `Type « ${t.name} » désactivé.`
+                                    : `Type « ${t.name} » réactivé.`
+                                );
+                              }}
+                              className={`px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md ${
+                                t.active
+                                  ? 'text-light-error hover:bg-light-error-container'
+                                  : 'text-light-secondary hover:bg-light-surface-container-low'
+                              }`}
+                            >
+                              {t.active ? 'Désactiver' : 'Réactiver'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
       )}
 
@@ -977,6 +1475,238 @@ export const SettingsPage: React.FC = () => {
                   className="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-brand-navy/90 font-label text-label-lg"
                 >
                   Ajouter
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Ajouter / Modifier une compagnie */}
+      {companyModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingCompany ? 'Modifier une compagnie' : 'Ajouter une compagnie'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md"
+        >
+          <div className="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+              <h2 className="font-headline text-title-lg text-light-on-surface">
+                {editingCompany ? 'Modifier la compagnie' : 'Ajouter une compagnie'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCompanyModalOpen(false)}
+                aria-label="Fermer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <form onSubmit={handleSaveCompany} className="p-gutter-lg flex flex-col gap-gutter-md">
+              {compError && (
+                <div className="p-3 rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+                  {compError}
+                </div>
+              )}
+
+              {similarCompaniesWarning.length > 0 && (
+                <div className="p-3 rounded border border-warning/40 bg-warning-container/40 text-on-warning-container font-body text-body-sm">
+                  Attention : dénomination(s) proche(s) existante(s) ({similarCompaniesWarning.join(', ')}).
+                  Aucune fusion automatique ne sera effectuée.
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                <label className="flex flex-col gap-1.5 sm:col-span-2">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Nom de la compagnie *
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={compName}
+                    onChange={(e) => setCompName(e.target.value)}
+                    placeholder="Ex : Wafa Assurance Sénégal"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Code / Abréviation
+                  </span>
+                  <input
+                    type="text"
+                    value={compCode}
+                    onChange={(e) => setCompCode(e.target.value)}
+                    placeholder="Ex : WAFA"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-mono text-mono-md text-light-on-surface uppercase"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">Téléphone</span>
+                  <input
+                    type="text"
+                    value={compPhone}
+                    onChange={(e) => setCompPhone(e.target.value)}
+                    placeholder="+221 33 ..."
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+                  <input
+                    type="email"
+                    value={compEmail}
+                    onChange={(e) => setCompEmail(e.target.value)}
+                    placeholder="courtage@compagnie.sn"
+                    className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">Adresse</span>
+                <input
+                  type="text"
+                  value={compAddress}
+                  onChange={(e) => setCompAddress(e.target.value)}
+                  placeholder="Adresse du siège ou de l'agence"
+                  className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Informations complémentaires
+                </span>
+                <textarea
+                  rows={2}
+                  value={compNotes}
+                  onChange={(e) => setCompNotes(e.target.value)}
+                  placeholder="Contact gestionnaire, particularités de convention..."
+                  className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-sm text-light-on-surface"
+                />
+              </label>
+
+              <div className="flex justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
+                <button
+                  type="button"
+                  onClick={() => setCompanyModalOpen(false)}
+                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg"
+                >
+                  {editingCompany ? 'Enregistrer' : 'Ajouter la compagnie'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Ajouter / Modifier un type d'assurance */}
+      {typeModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            editingType ? "Modifier un type d'assurance" : "Ajouter un type d'assurance"
+          }
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/40 p-gutter-md"
+        >
+          <div className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+              <h2 className="font-headline text-title-lg text-light-on-surface">
+                {editingType ? "Modifier le type d'assurance" : "Ajouter un type d'assurance"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTypeModalOpen(false)}
+                aria-label="Fermer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <form onSubmit={handleSaveType} className="p-gutter-lg flex flex-col gap-gutter-md">
+              {typeError && (
+                <div className="p-3 rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">
+                  {typeError}
+                </div>
+              )}
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Nom du type d&apos;assurance *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={typeName}
+                  onChange={(e) => setTypeName(e.target.value)}
+                  placeholder="Ex : Transport de marchandises, Caution..."
+                  className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Rattachement compagnie *
+                </span>
+                <select
+                  value={typeScopeCompanyId}
+                  onChange={(e) => setTypeScopeCompanyId(e.target.value)}
+                  className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                >
+                  <option value="general">Type général (utilisable par toutes les compagnies)</option>
+                  {insuranceCompanies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Spécifique à : {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">
+                  Taux de commission indicatif (%) — optionnel
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={typeRefRate}
+                  onChange={(e) => setTypeRefRate(e.target.value)}
+                  placeholder="Laisser vide si variable"
+                  className="px-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface tabular-nums"
+                />
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Pré-remplissage indicatif uniquement ; toujours modifiable par contrat.
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
+                <button
+                  type="button"
+                  onClick={() => setTypeModalOpen(false)}
+                  className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg"
+                >
+                  {editingType ? 'Enregistrer' : 'Ajouter le type'}
                 </button>
               </div>
             </form>

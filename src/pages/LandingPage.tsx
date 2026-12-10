@@ -50,7 +50,7 @@ const PROBLEMS_LIST = [
     number: '06',
     problem: 'Suivi des comptes courants avec les compagnies parfois fastidieux',
     solution:
-      'Tenez vos comptes courants par compagnie selon la structure de l’article 559 du Code CIMA et préparez le rapprochement.',
+      'Tenez vos comptes courants par compagnie selon le modèle à 10 rubriques (mensuel, trimestriel et annuel) et exportez vos états Excel.',
   },
 ];
 
@@ -89,10 +89,10 @@ const FEATURE_MODULES = [
   },
   {
     code: 'E',
-    title: 'Comptes courants (Article 559 Code CIMA)',
+    title: 'Comptes courants (Modèle 10 rubriques)',
     icon: 'account_balance_wallet',
     description:
-      'Suivi des opérations entre le cabinet et chaque compagnie d’assurance selon le modèle de l’article 559 du Code CIMA : tenue par rubrique, calcul automatique des soldes, rapprochement des relevés, gestion des réserves et validation trimestrielle.',
+      'Suivi flexible des opérations entre le cabinet et chaque compagnie d’assurance : tenue mensuelle, trimestrielle ou annuelle, alimentation depuis les contrats ou saisie manuelle libre des émissions comptant et mouvements des fonds, calcul automatique du solde et export Excel.',
     wide: true,
   },
   {

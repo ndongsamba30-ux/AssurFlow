@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ClaimStatus, ClaimType, DocumentItem, InsuranceCompany } from '../types';
+import { getSelectableCompanies } from '../utils/referentials';
 
 export const DeclareClaimPage: React.FC = () => {
-  const { clients, contracts, navParams, navigate, addClaim, showToast } = useApp();
+  const { clients, contracts, insuranceCompanies, navParams, navigate, addClaim, showToast } =
+    useApp();
 
   const initialClientId =
     navParams.preselectedClientId &&
@@ -21,7 +23,13 @@ export const DeclareClaimPage: React.FC = () => {
     clientContracts[0]?.reference ?? 'Non encore identifié'
   );
   const [company, setCompany] = useState<InsuranceCompany>(
-    clientContracts[0]?.company ?? 'AXA Sénégal'
+    clientContracts[0]?.company ??
+      insuranceCompanies.find((c) => c.active)?.name ??
+      'AXA Sénégal'
+  );
+  const selectableCompanies = useMemo(
+    () => getSelectableCompanies(insuranceCompanies, company),
+    [insuranceCompanies, company]
   );
   const [claimType, setClaimType] = useState<ClaimType>('Accident automobile');
   const [reference, setReference] = useState('');
@@ -230,12 +238,12 @@ export const DeclareClaimPage: React.FC = () => {
                 onChange={(e) => setCompany(e.target.value as InsuranceCompany)}
                 className="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
               >
-                <option value="AXA Sénégal">AXA Sénégal</option>
-                <option value="NSIA Assurances">NSIA Assurances</option>
-                <option value="SUNU Assurances">SUNU Assurances</option>
-                <option value="Allianz Sénégal">Allianz Sénégal</option>
-                <option value="Sonam">Sonam</option>
-                <option value="Askia Assurances">Askia Assurances</option>
+                {selectableCompanies.map((comp) => (
+                  <option key={comp.name} value={comp.name}>
+                    {comp.name}
+                    {!comp.active ? ' (Archivée / historique)' : ''}
+                  </option>
+                ))}
               </select>
             </label>
 

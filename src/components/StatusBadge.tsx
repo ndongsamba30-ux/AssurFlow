@@ -121,18 +121,34 @@ export const DocumentCategoryBadge: React.FC<{ category: DocumentCategory }> = (
 export const CurrentAccountStatusBadge: React.FC<{ status: CurrentAccountStatus }> = ({
   status,
 }) => {
-  const map: Record<CurrentAccountStatus, string> = {
-    'À jour': 'bg-info-container text-on-info-container',
-    'En attente de rapprochement': 'bg-warning-container text-on-warning-container',
-    'Écart constaté': 'bg-light-error-container text-light-on-error-container',
-    'En attente de validation': 'bg-info-container text-on-info-container',
-    Validé: 'bg-success-container text-on-success-container',
+  const map: Record<CurrentAccountStatus, { cls: string; label: string }> = {
+    'À jour': {
+      cls: 'bg-info-container text-on-info-container',
+      label: 'À jour',
+    },
+    'En attente de rapprochement': {
+      cls: 'bg-info-container text-on-info-container',
+      label: 'En cours',
+    },
+    'Écart constaté': {
+      cls: 'bg-warning-container text-on-warning-container',
+      label: 'À vérifier',
+    },
+    'En attente de validation': {
+      cls: 'bg-info-container text-on-info-container',
+      label: 'En attente de validation',
+    },
+    Validé: {
+      cls: 'bg-success-container text-on-success-container',
+      label: 'Validé',
+    },
   };
+  const cfg = map[status];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[status]}`}
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cfg.cls}`}
     >
-      {status}
+      {cfg.label}
     </span>
   );
 };

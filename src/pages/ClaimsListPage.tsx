@@ -3,14 +3,24 @@ import { ClaimStatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import { SEED_CLAIMS } from '../data/seedData';
 import { ClaimStatus, ClaimType, InsuranceCompany } from '../types';
+import { getFilterableCompanyNames } from '../utils/referentials';
 
 export const ClaimsListPage: React.FC = () => {
-  const { claims, navigate, getClientName } = useApp();
+  const { claims, insuranceCompanies, navigate, getClientName } = useApp();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | ClaimType>('all');
   const [companyFilter, setCompanyFilter] = useState<'all' | InsuranceCompany>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | ClaimStatus>('all');
   const [periodFilter, setPeriodFilter] = useState('all');
+
+  const filterableCompanies = useMemo(
+    () =>
+      getFilterableCompanyNames(
+        insuranceCompanies,
+        claims.map((c) => c.company)
+      ),
+    [insuranceCompanies, claims]
+  );
 
   const delta = claims.length - SEED_CLAIMS.length;
   const totalClaims = 42 + delta;
@@ -173,11 +183,11 @@ export const ClaimsListPage: React.FC = () => {
           className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface"
         >
           <option value="all">Toutes compagnies</option>
-          <option value="AXA Sénégal">AXA Sénégal</option>
-          <option value="NSIA Assurances">NSIA Assurances</option>
-          <option value="SUNU Assurances">SUNU Assurances</option>
-          <option value="Allianz Sénégal">Allianz Sénégal</option>
-          <option value="Sonam">Sonam</option>
+          {filterableCompanies.map((comp) => (
+            <option key={comp} value={comp}>
+              {comp}
+            </option>
+          ))}
         </select>
 
         <select
