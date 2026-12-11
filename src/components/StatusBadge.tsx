@@ -4,11 +4,8 @@ import {
   ClientType,
   ContractStatus,
   CurrentAccountStatus,
-  DiscrepancyCategory,
   DocumentCategory,
-  QuarterlyValidationStatus,
   RenewalStatus,
-  ReserveStatus,
 } from '../types';
 
 export const ClientTypeBadge: React.FC<{ type: ClientType }> = ({ type }) => {
@@ -20,7 +17,7 @@ export const ClientTypeBadge: React.FC<{ type: ClientType }> = ({ type }) => {
     <span
       className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cls}`}
     >
-      {type}
+      {type || 'Particulier'}
     </span>
   );
 };
@@ -35,11 +32,12 @@ export const ContractStatusBadge: React.FC<{ status: ContractStatus; label?: str
     Expiré: 'bg-light-error-container text-light-on-error-container',
     Suspendu: 'bg-light-surface-variant text-light-on-surface-variant',
   };
+  const cls = map[status] ?? 'bg-light-surface-variant text-light-on-surface-variant';
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[status]}`}
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cls}`}
     >
-      {label ?? status}
+      {label ?? (status || 'Actif')}
     </span>
   );
 };
@@ -63,13 +61,15 @@ export const RenewalStatusBadge: React.FC<{ status: RenewalStatus }> = ({ status
       dot: 'bg-success',
     },
   };
-  const cfg = styles[status];
+  const cfg = styles[status] ?? {
+    wrap: 'bg-light-surface-variant text-light-on-surface-variant',
+  };
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cfg.wrap}`}
     >
       {cfg.dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dot}`} aria-hidden="true" />}
-      <span>{status}</span>
+      <span>{status || 'À relancer'}</span>
     </span>
   );
 };
@@ -85,11 +85,12 @@ export const ClaimStatusBadge: React.FC<{ status: ClaimStatus }> = ({ status }) 
     Clôturé: 'bg-light-surface-variant text-light-on-surface-variant',
   };
   const shortLabel =
-    status === "En attente de l'assureur" ? 'En attente assureur' : status;
+    status === "En attente de l'assureur" ? 'En attente assureur' : status || 'En cours';
+  const cls = map[status] ?? 'bg-light-surface-variant text-light-on-surface-variant';
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[status]}`}
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cls}`}
     >
       {shortLabel}
     </span>
@@ -109,11 +110,12 @@ export const DocumentCategoryBadge: React.FC<{ category: DocumentCategory }> = (
     'Documents de sinistres': 'bg-light-error-container text-light-on-error-container',
     Autres: 'bg-light-surface-variant text-light-on-surface-variant',
   };
+  const cls = map[category] ?? 'bg-light-surface-variant text-light-on-surface-variant';
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[category]}`}
+      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cls}`}
     >
-      {category}
+      {category || 'Autres'}
     </span>
   );
 };
@@ -126,14 +128,6 @@ export const CurrentAccountStatusBadge: React.FC<{ status: CurrentAccountStatus 
       cls: 'bg-info-container text-on-info-container',
       label: 'À jour',
     },
-    'En attente de rapprochement': {
-      cls: 'bg-info-container text-on-info-container',
-      label: 'En cours',
-    },
-    'Écart constaté': {
-      cls: 'bg-warning-container text-on-warning-container',
-      label: 'À vérifier',
-    },
     'En attente de validation': {
       cls: 'bg-info-container text-on-info-container',
       label: 'En attente de validation',
@@ -143,117 +137,15 @@ export const CurrentAccountStatusBadge: React.FC<{ status: CurrentAccountStatus 
       label: 'Validé',
     },
   };
-  const cfg = map[status];
+  const cfg = map[status] ?? {
+    cls: 'bg-info-container text-on-info-container',
+    label: status || 'À jour',
+  };
   return (
     <span
       className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${cfg.cls}`}
     >
       {cfg.label}
-    </span>
-  );
-};
-
-export const DiscrepancyCategoryBadge: React.FC<{ category: DiscrepancyCategory }> = ({
-  category,
-}) => {
-  const map: Record<DiscrepancyCategory, string> = {
-    'Absente du relevé': 'bg-warning-container text-on-warning-container',
-    'Montant différent': 'bg-light-error-container text-light-on-error-container',
-    'Pièce manquante': 'bg-info-container text-on-info-container',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${map[category]}`}
-    >
-      {category}
-    </span>
-  );
-};
-
-export const ReserveStatusBadge: React.FC<{ status: ReserveStatus }> = ({ status }) => {
-  const map: Record<ReserveStatus, string> = {
-    'À examiner': 'bg-light-surface-variant text-light-on-surface-variant',
-    'Réserve émise': 'bg-warning-container text-on-warning-container',
-    'En attente de réponse': 'bg-info-container text-on-info-container',
-    Résolue: 'bg-success-container text-on-success-container',
-    Maintenue: 'bg-light-error-container text-light-on-error-container',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap ${map[status]}`}
-    >
-      {status}
-    </span>
-  );
-};
-
-export const QuarterlyValidationStatusBadge: React.FC<{
-  status: QuarterlyValidationStatus;
-}> = ({ status }) => {
-  const map: Record<QuarterlyValidationStatus, string> = {
-    'Non préparé': 'bg-light-surface-variant text-light-on-surface-variant',
-    'En préparation': 'bg-warning-container text-on-warning-container',
-    'Transmis à la compagnie': 'bg-info-container text-on-info-container',
-    'En attente de validation': 'bg-info-container text-on-info-container',
-    'Validé contradictoirement': 'bg-success-container text-on-success-container',
-    'Validé avec réserves': 'bg-warning-container text-on-warning-container',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap ${map[status]}`}
-    >
-      {status}
-    </span>
-  );
-};
-
-export const BordereauStatusBadge: React.FC<{
-  status: 'Provisoire' | 'Validé' | 'Annulé';
-}> = ({ status }) => {
-  const map: Record<'Provisoire' | 'Validé' | 'Annulé', string> = {
-    Provisoire: 'bg-warning-container text-on-warning-container',
-    Validé: 'bg-success-container text-on-success-container',
-    Annulé: 'bg-light-error-container text-light-on-error-container',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-md whitespace-nowrap ${map[status]}`}
-    >
-      {status}
-    </span>
-  );
-};
-
-export const BordereauNatureBadge: React.FC<{
-  nature: 'Principal' | 'Complémentaire' | 'Rectificatif';
-}> = ({ nature }) => {
-  const map: Record<'Principal' | 'Complémentaire' | 'Rectificatif', string> = {
-    Principal: 'bg-light-surface-container-low text-light-primary',
-    Complémentaire: 'bg-info-container text-on-info-container',
-    Rectificatif: 'bg-light-secondary-container text-light-on-secondary-container',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${map[nature]}`}
-    >
-      {nature}
-    </span>
-  );
-};
-
-export const BordereauCategoryBadge: React.FC<{
-  category: 'Émissions comptant' | 'Émissions à terme' | 'Règlements';
-}> = ({ category }) => {
-  const map: Record<'Émissions comptant' | 'Émissions à terme' | 'Règlements', string> = {
-    'Émissions comptant': 'bg-info-container text-on-info-container',
-    'Émissions à terme': 'bg-light-primary-container text-light-on-primary-container',
-    Règlements: 'bg-light-secondary-container text-light-on-secondary-container',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${map[category]}`}
-    >
-      {category}
     </span>
   );
 };

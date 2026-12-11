@@ -49,7 +49,7 @@ export const CurrentAccountsListPage: React.FC = () => {
     () =>
       getFilterableCompanyNames(
         insuranceCompanies,
-        currentAccounts.map((a) => a.company)
+        currentAccounts.map((a) => a.company ?? '')
       ),
     [insuranceCompanies, currentAccounts]
   );
@@ -62,11 +62,11 @@ export const CurrentAccountsListPage: React.FC = () => {
   const availableYears = useMemo(() => {
     const years = new Set<number>([2025, 2026, 2027]);
     contracts.forEach((ct) => {
-      const y = Number(ct.startDate.split('/')[2]);
+      const y = Number((ct.startDate ?? '').split('/')[2]);
       if (Number.isInteger(y) && y >= 2000) years.add(y);
     });
     currentAccountOperations.forEach((op) => {
-      const y = Number(op.date.split('/')[2]);
+      const y = Number((op.date ?? '').split('/')[2]);
       if (Number.isInteger(y) && y >= 2000) years.add(y);
     });
     return Array.from(years).sort((a, b) => a - b);
@@ -95,8 +95,8 @@ export const CurrentAccountsListPage: React.FC = () => {
       const { account } = model;
       const matchesQuery =
         !q ||
-        account.company.toLowerCase().includes(q) ||
-        account.accountNumber.toLowerCase().includes(q);
+        (account.company ?? '').toLowerCase().includes(q) ||
+        (account.accountNumber ?? '').toLowerCase().includes(q);
       const matchesCompany =
         companyFilter === 'all' || account.company === companyFilter;
       const matchesStatus = statusFilter === 'all' || account.status === statusFilter;
@@ -144,7 +144,7 @@ export const CurrentAccountsListPage: React.FC = () => {
 
   const handleOpenAccountModal = () => {
     const existingSet = new Set(
-      currentAccounts.map((a) => a.company.trim().toLowerCase())
+      currentAccounts.map((a) => (a.company ?? '').trim().toLowerCase())
     );
     const firstWithoutAccount = selectableCompanies.find(
       (c) => !existingSet.has(c.name.trim().toLowerCase())

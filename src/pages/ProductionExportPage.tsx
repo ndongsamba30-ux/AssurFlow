@@ -13,6 +13,7 @@ import {
   getCompatibleInsuranceTypes,
   getFilterableCompanyNames,
 } from '../utils/referentials';
+import { normalizeAccountCompanyKey } from '../utils/currentAccounts';
 
 export const ProductionExportPage: React.FC = () => {
   const {
@@ -55,7 +56,12 @@ export const ProductionExportPage: React.FC = () => {
     );
     const names = new Set(compatible.map((t) => t.name));
     contracts
-      .filter((ct) => companyFilter === 'ALL' || ct.company === companyFilter)
+      .filter(
+        (ct) =>
+          companyFilter === 'ALL' ||
+          normalizeAccountCompanyKey(ct.company) ===
+            normalizeAccountCompanyKey(companyFilter)
+      )
       .forEach((ct) => {
         if (ct.type) names.add(ct.type);
       });
@@ -135,15 +141,15 @@ export const ProductionExportPage: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <h1 className="font-headline text-headline-lg text-light-on-surface">
-              Export de production
+              Bordereaux
             </h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm whitespace-nowrap">
               Sélection par date d&apos;effet · Excel multi-onglets (.xlsx)
             </span>
           </div>
           <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-            Prévisualisez et exportez la production du cabinet par période, compagnie
-            d&apos;assurance et branche, sans double comptage ni imputation comptable automatique.
+            Prévisualisez et exportez les bordereaux de production du cabinet par période,
+            compagnie d&apos;assurance et branche, sans double comptage ni imputation comptable automatique.
           </p>
         </div>
 
@@ -175,7 +181,7 @@ export const ProductionExportPage: React.FC = () => {
 
       {/* Filter & Period Parameters */}
       <section
-        aria-label="Critères d'export de production"
+        aria-label="Critères des bordereaux"
         className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-3">
@@ -384,7 +390,7 @@ export const ProductionExportPage: React.FC = () => {
 
       {/* 5 Reliable KPI Cards */}
       <section
-        aria-label="Synthèse de la production filtrée"
+        aria-label="Synthèse du bordereau filtré"
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-stretch"
       >
         <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
@@ -484,7 +490,7 @@ export const ProductionExportPage: React.FC = () => {
               {preview.rows.length > 1 ? 's' : ''})
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Classeur Excel généré avec 3 onglets : Production globale, Synthèse par compagnie
+              Classeur Excel généré avec 3 onglets : Bordereau global, Synthèse par compagnie
               et Détail des contrats.
             </p>
           </div>
@@ -499,7 +505,7 @@ export const ProductionExportPage: React.FC = () => {
                   : 'bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'
               }`}
             >
-              Production globale
+              Bordereau global
             </button>
             <button
               type="button"

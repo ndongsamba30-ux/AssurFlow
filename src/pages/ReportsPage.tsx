@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { formatFcfa, useApp } from '../context/AppContext';
-import { SEED_CLAIMS, SEED_CLIENTS, SEED_CONTRACTS } from '../data/seedData';
+import { ClaimStatus } from '../types';
+import { parseFrDateStrict } from '../utils/productionExport';
 
 type PeriodKey = 'week' | 'month' | 'quarter' | 'year' | 'custom';
 
@@ -12,6 +13,23 @@ const PERIOD_LABELS: Record<PeriodKey, string> = {
   custom: 'Période personnalisée',
 };
 
+const BRANCH_COLORS = [
+  'bg-light-primary',
+  'bg-light-secondary',
+  'bg-info',
+  'bg-warning',
+  'bg-brand-teal',
+  'bg-light-outline',
+];
+
+function isDateInRange(dateStr: string, start: Date | null, end: Date | null): boolean {
+  if (!start || !end) return false;
+  const dt = parseFrDateStrict(dateStr);
+  if (!dt) return false;
+  const ts = dt.getTime();
+  return ts >= start.getTime() && ts <= end.getTime();
+}
+
 export const ReportsPage: React.FC = () => {
   const { clients, contracts, claims, navigate, showToast } = useApp();
 
@@ -19,171 +37,233 @@ export const ReportsPage: React.FC = () => {
   const [startDate, setStartDate] = useState('01/11/2026');
   const [endDate, setEndDate] = useState('02/12/2026');
 
-  const clientDelta = clients.length - SEED_CLIENTS.length;
-  const contractDelta = contracts.length - SEED_CONTRACTS.length;
-  const claimDelta = claims.length - SEED_CLAIMS.length;
-  const closedClaimDelta =
-    claims.filter((c) => c.status === 'Indemnisé' || c.status === 'Clôturé').length -
-    SEED_CLAIMS.filter((c) => c.status === 'Indemnisé' || c.status === 'Clôturé').length;
-  const renewalDelta =
-    contracts.filter(
-      (c) => (c.status === 'À renouveler' || c.daysRemaining <= 30) && c.renewalStatus !== 'Renouvelé'
-    ).length -
-    SEED_CONTRACTS.filter(
-      (c) => (c.status === 'À renouveler' || c.daysRemaining <= 30) && c.renewalStatus !== 'Renouvelé'
-    ).length;
-
-  const periodFactor = useMemo(() => {
+  const periodRange = useMemo(() => {
     switch (period) {
       case 'week':
-        return { clientGrowth: `+${2 + clientDelta} cette semaine`, scale: 0.35 };
+        return {
+          start: parseFrDateStrict('25/11/2026'),
+          end: parseFrDateStrict('02/12/2026'),
+          subtitle: 'cette semaine',
+        };
       case 'quarter':
-        return { clientGrowth: `+${21 + clientDelta} ce trimestre`, scale: 1.4 };
+        return {
+          start: parseFrDateStrict('01/10/2026'),
+          end: parseFrDateStrict('02/12/2026'),
+          subtitle: 'ce trimestre',
+        };
       case 'year':
-        return { clientGrowth: `+${54 + clientDelta} cette année`, scale: 2.1 };
+        return {
+          start: parseFrDateStrict('01/01/2026'),
+          end: parseFrDateStrict('31/12/2026'),
+          subtitle: 'cette année',
+        };
       case 'custom':
-        return { clientGrowth: `${startDate} – ${endDate}`, scale: 1.0 };
+        return {
+          start: parseFrDateStrict(startDate),
+          end: parseFrDateStrict(endDate),
+          subtitle: `${startDate} – ${endDate}`,
+        };
       case 'month':
       default:
-        return { clientGrowth: `+${6 + clientDelta} ce mois-ci`, scale: 1.0 };
+        return {
+          start: parseFrDateStrict('02/11/2026'),
+          end: parseFrDateStrict('02/12/2026'),
+          subtitle: 'sur 30 jours',
+        };
     }
-  }, [period, clientDelta, startDate, endDate]);
+  }, [period, startDate, endDate]);
 
-  const totalClients = 184 + clientDelta;
-  const activeContracts = 246 + contractDelta;
-  const renewalsCount = Math.max(0, 18 + renewalDelta);
-  const totalClaims = 42 + claimDelta;
-  const closedClaims = 16 + closedClaimDelta;
+  const totalClients = clients.length;
+  const newClientsInPeriod = useMemo(
+    () =>
+      clients.filter((c) => isDateInRange(c.createdAt, periodRange.start, periodRange.end)).length,
+    [clients, periodRange]
+  );
 
-  // Graphique 1: Client evolution points reacting to latest totalClients
-  const clientSeries = useMemo(() => {
-    const base = [
-      { label: 'Juil', value: 148 },
-      { label: 'Août', value: 156 },
-      { label: 'Sept', value: 163 },
-      { label: 'Oct', value: 171 },
-      { label: 'Nov', value: 178 },
-      { label: 'Déc', value: totalClients },
+  const activeContractsList = useMemo(
+    () => contracts.filter((c) => c.status === 'Actif' || c.status === 'À renouveler'),
+    [contracts]
+  );
+  const activeContracts = activeContractsList.length;
+  const newContractsInPeriod = useMemo(
+    () =>
+      contracts.filter((c) => isDateInRange(c.startDate, periodRange.start, periodRange.end)).length,
+    [contracts, periodRange]
+  );
+
+  const renewalsCount = useMemo(
+    () =>
+      contracts.filter(
+        (c) =>
+          c.status !== 'Suspendu' &&
+          c.daysRemaining >= 0 &&
+          c.daysRemaining <= 30 &&
+          c.renewalStatus !== 'Renouvelé'
+      ).length,
+    [contracts]
+  );
+
+  const claimsInPeriod = useMemo(
+    () => claims.filter((c) => isDateInRange(c.declaredDate, periodRange.start, periodRange.end)),
+    [claims, periodRange]
+  );
+  const totalClaims = claimsInPeriod.length;
+  const closedClaims = claimsInPeriod.filter(
+    (c) => c.status === 'Indemnisé' || c.status === 'Clôturé'
+  ).length;
+
+  const periodGrowthText =
+    period === 'custom'
+      ? `+${newClientsInPeriod} (${startDate} – ${endDate})`
+      : `+${newClientsInPeriod} ${periodRange.subtitle}`;
+
+  // Graphique 1: Évolution réelle du portefeuille clients (Juil..Déc 2026)
+  const { clientSeries, clientAxisTicks } = useMemo(() => {
+    const months = [
+      { label: 'Juil', cutoff: parseFrDateStrict('31/07/2026')! },
+      { label: 'Août', cutoff: parseFrDateStrict('31/08/2026')! },
+      { label: 'Sept', cutoff: parseFrDateStrict('30/09/2026')! },
+      { label: 'Oct', cutoff: parseFrDateStrict('31/10/2026')! },
+      { label: 'Nov', cutoff: parseFrDateStrict('30/11/2026')! },
+      { label: 'Déc', cutoff: parseFrDateStrict('31/12/2026')! },
     ];
+    const counts = months.map((m) => ({
+      label: m.label,
+      value: clients.filter((c) => {
+        const dt = parseFrDateStrict(c.createdAt);
+        return dt ? dt.getTime() <= m.cutoff.getTime() : false;
+      }).length,
+    }));
+    const rawMin = Math.min(...counts.map((c) => c.value));
+    const rawMax = Math.max(...counts.map((c) => c.value));
+    const scaleMin = Math.max(0, rawMin - 1);
+    const scaleMax = Math.max(scaleMin + 4, rawMax + 1);
+    const span = scaleMax - scaleMin;
     const xCoords = [70, 158, 246, 334, 422, 510];
-    return base.map((pt, i) => {
-      const clampedVal = Math.min(200, Math.max(130, pt.value));
-      const y = Math.round(180 - ((clampedVal - 130) / 60) * 150);
-      return { ...pt, x: xCoords[i], y };
-    });
-  }, [totalClients]);
+    const series = counts.map((pt, i) => ({
+      ...pt,
+      x: xCoords[i],
+      y: Math.round(180 - ((pt.value - scaleMin) / span) * 145),
+    }));
+    const ticks = [
+      Math.round(scaleMax),
+      Math.round(scaleMin + (span * 2) / 3),
+      Math.round(scaleMin + span / 3),
+      Math.round(scaleMin),
+    ];
+    return { clientSeries: series, clientAxisTicks: ticks };
+  }, [clients]);
 
   const polylinePoints = clientSeries.map((p) => `${p.x},${p.y}`).join(' ');
 
-  // Graphique 2: Contract distribution by branch
+  // Graphique 2: Répartition réelle des contrats actifs par branche
   const contractBranches = useMemo(() => {
-    const autoDelta =
-      contracts.filter((c) => c.type === 'Automobile').length -
-      SEED_CONTRACTS.filter((c) => c.type === 'Automobile').length;
-    const santeDelta =
-      contracts.filter((c) => c.type === 'Santé').length -
-      SEED_CONTRACTS.filter((c) => c.type === 'Santé').length;
-    const habDelta =
-      contracts.filter((c) => c.type === 'Habitation').length -
-      SEED_CONTRACTS.filter((c) => c.type === 'Habitation').length;
-    const mrpDelta =
-      contracts.filter((c) => c.type === 'Multirisque pro').length -
-      SEED_CONTRACTS.filter((c) => c.type === 'Multirisque pro').length;
-    const rcDelta =
-      contracts.filter((c) => c.type === 'Responsabilité civile').length -
-      SEED_CONTRACTS.filter((c) => c.type === 'Responsabilité civile').length;
-    const namedBranches = new Set([
-      'Automobile',
-      'Santé',
-      'Habitation',
-      'Multirisque pro',
-      'Responsabilité civile',
-    ]);
-    const otherDelta =
-      contracts.filter((c) => !namedBranches.has(c.type)).length -
-      SEED_CONTRACTS.filter((c) => !namedBranches.has(c.type)).length;
+    if (activeContractsList.length === 0) return [];
+    const countsByType = new Map<string, number>();
+    activeContractsList.forEach((ct) => {
+      countsByType.set(ct.type, (countsByType.get(ct.type) ?? 0) + 1);
+    });
+    const sorted = Array.from(countsByType.entries()).sort((a, b) => b[1] - a[1]);
+    const topFive = sorted.slice(0, 5).map(([label, count], idx) => ({
+      label,
+      count,
+      color: BRANCH_COLORS[idx] ?? 'bg-light-primary',
+    }));
+    if (sorted.length > 5) {
+      const otherCount = sorted.slice(5).reduce((acc, [, count]) => acc + count, 0);
+      topFive.push({ label: 'Autres', count: otherCount, color: BRANCH_COLORS[5] });
+    }
+    const sum = activeContractsList.length;
+    return topFive.map((item) => ({
+      ...item,
+      pct: Math.round((item.count / sum) * 100),
+    }));
+  }, [activeContractsList]);
 
-    const raw = [
-      { label: 'Automobile', count: Math.max(0, 98 + autoDelta), color: 'bg-light-primary' },
-      { label: 'Santé', count: Math.max(0, 52 + santeDelta), color: 'bg-light-secondary' },
-      { label: 'Habitation', count: Math.max(0, 38 + habDelta), color: 'bg-info' },
-      {
-        label: 'Multirisque professionnelle',
-        count: Math.max(0, 29 + mrpDelta),
-        color: 'bg-warning',
-      },
-      { label: 'Responsabilité civile', count: Math.max(0, 19 + rcDelta), color: 'bg-brand-teal' },
-      { label: 'Autres', count: Math.max(0, 10 + otherDelta), color: 'bg-light-outline' },
+  // Graphique 3: Échéances réelles par mois (Déc 2026 – Mai 2027, hors Suspendu)
+  const renewalBars = useMemo(() => {
+    const slots = [
+      { month: 'Déc', year: 2026, m: 12, fill: '#B45309', x: 55, bold: true },
+      { month: 'Jan', year: 2027, m: 1, fill: '#0F2547', x: 122, bold: false },
+      { month: 'Fév', year: 2027, m: 2, fill: '#0F2547', x: 189, bold: false },
+      { month: 'Mar', year: 2027, m: 3, fill: '#0F2547', x: 256, bold: false },
+      { month: 'Avr', year: 2027, m: 4, fill: '#006A61', x: 323, bold: false },
+      { month: 'Mai', year: 2027, m: 5, fill: '#006A61', x: 390, bold: false },
     ];
-    const sum = raw.reduce((acc, r) => acc + r.count, 0) || 1;
-    return raw.map((r) => ({ ...r, pct: Math.round((r.count / sum) * 100) }));
+    const withValues = slots.map((slot) => ({
+      ...slot,
+      value: contracts.filter((ct) => {
+        if (ct.status === 'Suspendu') return false;
+        const dt = parseFrDateStrict(ct.endDate);
+        return dt ? dt.getUTCFullYear() === slot.year && dt.getUTCMonth() + 1 === slot.m : false;
+      }).length,
+    }));
+    const maxVal = Math.max(1, ...withValues.map((b) => b.value));
+    return withValues.map((b) => ({
+      ...b,
+      height: b.value === 0 ? 4 : Math.max(18, Math.round((b.value / maxVal) * 130)),
+    }));
   }, [contracts]);
 
-  // Graphique 3: Renewals by month
-  const renewalBars = useMemo(
-    () => [
-      { month: 'Déc', value: renewalsCount, fill: '#B45309', x: 55, bold: true },
-      { month: 'Jan', value: 24, fill: '#0F2547', x: 122, bold: false },
-      { month: 'Fév', value: 15, fill: '#0F2547', x: 189, bold: false },
-      { month: 'Mar', value: 21, fill: '#0F2547', x: 256, bold: false },
-      { month: 'Avr', value: 12, fill: '#006A61', x: 323, bold: false },
-      { month: 'Mai', value: 19, fill: '#006A61', x: 390, bold: false },
-    ],
-    [renewalsCount]
-  );
-
-  // Graphique 4: Claims by status
+  // Graphique 4: Répartition des sinistres de la période par statut
   const claimStatusBreakdown = useMemo(() => {
-    const countFor = (
-      base: number,
-      status: (typeof SEED_CLAIMS)[number]['status']
-    ) =>
-      Math.max(
-        0,
-        base +
-          claims.filter((c) => c.status === status).length -
-          SEED_CLAIMS.filter((c) => c.status === status).length
-      );
+    const countFor = (status: ClaimStatus) =>
+      claimsInPeriod.filter((c) => c.status === status).length;
     return [
-      { label: 'Déclaré', dot: 'bg-light-primary', value: countFor(4, 'Déclaré') },
-      { label: 'En cours', dot: 'bg-info', value: countFor(9, 'En cours') },
+      { label: 'Déclaré', dot: 'bg-light-primary', value: countFor('Déclaré') },
+      { label: 'En cours', dot: 'bg-info', value: countFor('En cours') },
       {
         label: 'En attente de pièces',
         dot: 'bg-warning',
-        value: countFor(4, 'En attente de pièces'),
+        value: countFor('En attente de pièces'),
       },
       {
         label: 'En attente assureur',
         dot: 'bg-light-secondary',
-        value: countFor(5, "En attente de l'assureur"),
+        value: countFor("En attente de l'assureur"),
       },
-      { label: 'Indemnisé', dot: 'bg-success', value: countFor(3, 'Indemnisé') },
-      { label: 'Refusé', dot: 'bg-light-error', value: countFor(1, 'Refusé') },
-      { label: 'Clôturé', dot: 'bg-light-outline', value: countFor(16, 'Clôturé'), full: true },
+      { label: 'Indemnisé', dot: 'bg-success', value: countFor('Indemnisé') },
+      { label: 'Refusé', dot: 'bg-light-error', value: countFor('Refusé') },
+      { label: 'Clôturé', dot: 'bg-light-outline', value: countFor('Clôturé'), full: true },
     ];
-  }, [claims]);
+  }, [claimsInPeriod]);
 
-  // Graphique 5: Claims evolution (Enregistrés vs Clôturés)
-  const claimsEvolution = [
-    { month: 'Juil', x: 48, regH: 70, closedH: 50, bold: false },
-    { month: 'Août', x: 118, regH: 90, closedH: 60, bold: false },
-    { month: 'Sept', x: 188, regH: 80, closedH: 70, bold: false },
-    { month: 'Oct', x: 258, regH: 100, closedH: 70, bold: false },
-    { month: 'Nov', x: 328, regH: 80, closedH: 60, bold: false },
-    {
-      month: 'Déc',
-      x: 398,
-      regH: Math.min(125, 60 + Math.max(0, claimDelta) * 10),
-      closedH: Math.min(125, 40 + Math.max(0, closedClaimDelta) * 10),
-      bold: true,
-    },
-  ];
+  // Graphique 5: Évolution mensuelle réelle des sinistres (Juil..Déc 2026)
+  const claimsEvolution = useMemo(() => {
+    const slots = [
+      { month: 'Juil', m: 7, x: 48, bold: false },
+      { month: 'Août', m: 8, x: 118, bold: false },
+      { month: 'Sept', m: 9, x: 188, bold: false },
+      { month: 'Oct', m: 10, x: 258, bold: false },
+      { month: 'Nov', m: 11, x: 328, bold: false },
+      { month: 'Déc', m: 12, x: 398, bold: true },
+    ];
+    const counts = slots.map((slot) => {
+      const regCount = claims.filter((c) => {
+        const dt = parseFrDateStrict(c.declaredDate);
+        return dt ? dt.getUTCFullYear() === 2026 && dt.getUTCMonth() + 1 === slot.m : false;
+      }).length;
+      const closedCount = claims.filter((c) => {
+        if (c.status !== 'Indemnisé' && c.status !== 'Clôturé') return false;
+        const dt = parseFrDateStrict(c.lastUpdated);
+        return dt ? dt.getUTCFullYear() === 2026 && dt.getUTCMonth() + 1 === slot.m : false;
+      }).length;
+      return { ...slot, regCount, closedCount };
+    });
+    const maxEvo = Math.max(1, ...counts.flatMap((c) => [c.regCount, c.closedCount]));
+    return counts.map((c) => ({
+      ...c,
+      regH: c.regCount === 0 ? 4 : Math.max(14, Math.round((c.regCount / maxEvo) * 120)),
+      closedH: c.closedCount === 0 ? 4 : Math.max(14, Math.round((c.closedCount / maxEvo) * 120)),
+    }));
+  }, [claims]);
 
   const latestClient = clients[0];
   const latestContract = contracts[0];
   const latestClaim = claims[0];
-  const latestClosedClaim =
-    claims.find((c) => c.status === 'Indemnisé' || c.status === 'Clôturé') ?? claims[0];
+  const latestClosedClaim = claims.find(
+    (c) => c.status === 'Indemnisé' || c.status === 'Clôturé'
+  );
 
   const handlePrint = () => {
     showToast('Préparation de l’impression du rapport...');
@@ -194,12 +274,14 @@ export const ReportsPage: React.FC = () => {
     const rows = [
       ['Indicateur', 'Valeur', 'Période'],
       ['Total des clients', String(totalClients), PERIOD_LABELS[period]],
+      ['Nouveaux clients sur la période', String(newClientsInPeriod), PERIOD_LABELS[period]],
       ['Contrats actifs', String(activeContracts), PERIOD_LABELS[period]],
-      ['Contrats à renouveler', String(renewalsCount), PERIOD_LABELS[period]],
-      ['Sinistres enregistrés', String(totalClaims), PERIOD_LABELS[period]],
-      ['Sinistres clôturés', String(closedClaims), PERIOD_LABELS[period]],
+      ['Nouveaux contrats sur la période', String(newContractsInPeriod), PERIOD_LABELS[period]],
+      ['Contrats à renouveler (30j)', String(renewalsCount), PERIOD_LABELS[period]],
+      ['Sinistres déclarés sur la période', String(totalClaims), PERIOD_LABELS[period]],
+      ['Sinistres clôturés sur la période', String(closedClaims), PERIOD_LABELS[period]],
     ];
-    const csv = rows.map((r) => r.map((v) => `"${v}"`).join(';')).join('\n');
+    const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${v}"`).join(';')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -328,7 +410,7 @@ export const ReportsPage: React.FC = () => {
             {totalClients}
           </p>
           <span className="font-body text-body-sm text-light-secondary">
-            {periodFactor.clientGrowth}
+            {periodGrowthText}
           </span>
         </article>
 
@@ -340,7 +422,7 @@ export const ReportsPage: React.FC = () => {
             {activeContracts}
           </p>
           <span className="font-body text-body-sm text-light-on-surface-variant">
-            Toutes branches confondues
+            +{newContractsInPeriod} effet(s) {periodRange.subtitle}
           </span>
         </article>
 
@@ -358,13 +440,13 @@ export const ReportsPage: React.FC = () => {
 
         <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
           <span className="font-label text-label-md text-light-on-surface-variant">
-            Sinistres enregistrés
+            Sinistres déclarés
           </span>
           <p className="font-headline text-display-md-mobile text-info tabular-nums">
             {totalClaims}
           </p>
           <span className="font-body text-body-sm text-light-on-surface-variant">
-            Portefeuille actif
+            {claims.length} dossier{claims.length > 1 ? 's' : ''} au total
           </span>
         </article>
 
@@ -376,7 +458,7 @@ export const ReportsPage: React.FC = () => {
             {closedClaims}
           </p>
           <span className="font-body text-body-sm text-light-on-surface-variant">
-            Dossiers soldés
+            Soldés sur la période
           </span>
         </article>
       </section>
@@ -390,11 +472,11 @@ export const ReportsPage: React.FC = () => {
                 Évolution des clients
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Nombre total de clients suivis sur les 6 derniers mois ({PERIOD_LABELS[period]})
+                Cumul des clients enregistrés de juillet à décembre 2026 ({PERIOD_LABELS[period]})
               </p>
             </div>
             <span className="font-mono text-mono-md text-light-secondary tabular-nums">
-              148 → {totalClients}
+              {clientSeries[0]?.value ?? 0} → {totalClients}
             </span>
           </div>
 
@@ -411,16 +493,16 @@ export const ReportsPage: React.FC = () => {
               <line x1="40" y1="180" x2="540" y2="180" stroke="#C5C6CF" />
 
               <text x="10" y="34" fill="#44474E" fontSize="11" fontFamily="Instrument Sans">
-                190
+                {clientAxisTicks[0]}
               </text>
               <text x="10" y="84" fill="#44474E" fontSize="11" fontFamily="Instrument Sans">
-                170
+                {clientAxisTicks[1]}
               </text>
               <text x="10" y="134" fill="#44474E" fontSize="11" fontFamily="Instrument Sans">
-                150
+                {clientAxisTicks[2]}
               </text>
               <text x="10" y="184" fill="#44474E" fontSize="11" fontFamily="Instrument Sans">
-                130
+                {clientAxisTicks[3]}
               </text>
 
               <polyline
@@ -482,24 +564,30 @@ export const ReportsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-3">
-            {contractBranches.map((branch) => (
-              <div key={branch.label} className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-label text-label-md text-light-on-surface">
-                    {branch.label}
-                  </span>
-                  <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
-                    {branch.count} ({branch.pct}%)
-                  </span>
+            {contractBranches.length > 0 ? (
+              contractBranches.map((branch) => (
+                <div key={branch.label} className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-md text-light-on-surface">
+                      {branch.label}
+                    </span>
+                    <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
+                      {branch.count} ({branch.pct}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                    <div
+                      className={`h-full ${branch.color} rounded-full`}
+                      style={{ width: `${branch.pct}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
-                  <div
-                    className={`h-full ${branch.color} rounded-full`}
-                    style={{ width: `${branch.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Aucun contrat actif enregistré.
+              </p>
+            )}
           </div>
         </article>
       </section>
@@ -529,11 +617,10 @@ export const ReportsPage: React.FC = () => {
               <line x1="36" y1="175" x2="460" y2="175" stroke="#C5C6CF" />
 
               {renewalBars.map((bar) => {
-                const height = Math.min(140, Math.max(20, bar.value * 5));
-                const y = 175 - height;
+                const y = 175 - bar.height;
                 return (
                   <g key={bar.month}>
-                    <rect x={bar.x} y={y} width="38" height={height} rx="4" fill={bar.fill} />
+                    <rect x={bar.x} y={y} width="38" height={bar.height} rx="4" fill={bar.fill} />
                     <text
                       x={bar.x + 19}
                       y={y - 8}
@@ -569,7 +656,7 @@ export const ReportsPage: React.FC = () => {
               Répartition des sinistres
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              {totalClaims} dossiers de sinistres par statut
+              {totalClaims} dossier{totalClaims > 1 ? 's' : ''} sur la période ({PERIOD_LABELS[period]})
             </p>
           </div>
 
@@ -639,6 +726,19 @@ export const ReportsPage: React.FC = () => {
                     rx="2"
                     fill="#0F2547"
                   />
+                  {col.regCount > 0 && (
+                    <text
+                      x={col.x + 8}
+                      y={165 - col.regH - 6}
+                      textAnchor="middle"
+                      fill="#0F2547"
+                      fontSize="10"
+                      fontWeight="600"
+                      fontFamily="Source Code Pro"
+                    >
+                      {col.regCount}
+                    </text>
+                  )}
                   <rect
                     x={col.x + 20}
                     y={165 - col.closedH}
@@ -647,6 +747,19 @@ export const ReportsPage: React.FC = () => {
                     rx="2"
                     fill="#15803D"
                   />
+                  {col.closedCount > 0 && (
+                    <text
+                      x={col.x + 28}
+                      y={165 - col.closedH - 6}
+                      textAnchor="middle"
+                      fill="#15803D"
+                      fontSize="10"
+                      fontWeight="600"
+                      fontFamily="Source Code Pro"
+                    >
+                      {col.closedCount}
+                    </text>
+                  )}
                   <text
                     x={col.x + 18}
                     y="186"
@@ -678,73 +791,82 @@ export const ReportsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
             <button
               type="button"
+              disabled={!latestClient}
               onClick={() =>
                 latestClient && navigate('client-detail', { clientId: latestClient.id })
               }
-              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low"
+              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low disabled:opacity-60 disabled:cursor-default"
             >
               <span className="font-label text-label-sm text-light-on-surface-variant">
                 Nouveaux clients
               </span>
               <p className="font-title text-title-sm text-light-on-surface mt-1">
-                {latestClient?.name ?? 'Fatou Sow'}
+                {latestClient?.name ?? 'Aucun client'}
               </p>
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Ajouté le {latestClient?.createdAt ?? '01/12/2026'}
+                {latestClient ? `Ajouté le ${latestClient.createdAt}` : '—'}
               </p>
             </button>
 
             <button
               type="button"
-              onClick={() => navigate('contracts')}
-              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low"
+              disabled={!latestContract}
+              onClick={() =>
+                latestContract
+                  ? navigate('contracts', { contractId: latestContract.id })
+                  : navigate('contracts')
+              }
+              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low disabled:opacity-60 disabled:cursor-default"
             >
               <span className="font-label text-label-sm text-light-on-surface-variant">
                 Nouveaux contrats
               </span>
               <p className="font-mono text-mono-md text-light-primary mt-1">
-                {latestContract?.reference ?? 'AXA-AUTO-2026-009'}
+                {latestContract?.reference ?? 'Aucun contrat'}
               </p>
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Prime :{' '}
-                {latestContract ? formatFcfa(latestContract.premiumFcfa) : '485 000 FCFA'}
+                {latestContract
+                  ? `Prime : ${formatFcfa(latestContract.ttcPremiumFcfa ?? latestContract.premiumFcfa)}`
+                  : '—'}
               </p>
             </button>
 
             <button
               type="button"
+              disabled={!latestClaim}
               onClick={() =>
                 latestClaim && navigate('claim-detail', { claimId: latestClaim.id })
               }
-              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low"
+              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low disabled:opacity-60 disabled:cursor-default"
             >
               <span className="font-label text-label-sm text-light-on-surface-variant">
                 Nouveaux sinistres
               </span>
               <p className="font-mono text-mono-md text-warning mt-1">
-                {latestClaim?.reference ?? 'SIN-2026-041'}
+                {latestClaim?.reference ?? 'Aucun sinistre'}
               </p>
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Déclaré le {latestClaim?.declaredDate ?? '01/12/2026'}
+                {latestClaim ? `Déclaré le ${latestClaim.declaredDate}` : '—'}
               </p>
             </button>
 
             <button
               type="button"
+              disabled={!latestClosedClaim}
               onClick={() =>
                 latestClosedClaim &&
                 navigate('claim-detail', { claimId: latestClosedClaim.id })
               }
-              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low"
+              className="p-3 rounded bg-light-surface border border-light-outline-variant text-left hover:bg-light-surface-container-low disabled:opacity-60 disabled:cursor-default"
             >
               <span className="font-label text-label-sm text-light-on-surface-variant">
                 Dernières clôtures
               </span>
               <p className="font-mono text-mono-md text-success mt-1">
-                {latestClosedClaim?.reference ?? 'SIN-2026-028'}
+                {latestClosedClaim?.reference ?? 'Aucune clôture'}
               </p>
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Clôturé le {latestClosedClaim?.lastUpdated ?? '27/11/2026'}
+                {latestClosedClaim ? `Clôturé le ${latestClosedClaim.lastUpdated}` : '—'}
               </p>
             </button>
           </div>

@@ -19,7 +19,9 @@ export const RenewalsPage: React.FC = () => {
   const [filter, setFilter] = useState<RenewalFilter>('30d');
 
   const firstContract =
-    contracts.find((c) => c.daysRemaining >= 0 && c.daysRemaining <= 30) ?? contracts[0];
+    contracts.find(
+      (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 30
+    ) ?? contracts[0];
 
   const [selectedWa, setSelectedWa] = useState<{
     name: string;
@@ -27,11 +29,19 @@ export const RenewalsPage: React.FC = () => {
     ref: string;
     message: string;
   }>(() => {
+    if (!firstContract) {
+      return {
+        name: 'Aucun client',
+        phone: '',
+        ref: '—',
+        message: '',
+      };
+    }
     const client = getClientById(firstContract.clientId);
-    const name = client?.name ?? 'Aminata Ndiaye';
+    const name = client?.name ?? getClientName(firstContract.clientId);
     return {
       name,
-      phone: client?.phone ?? '+221 77 458 12 34',
+      phone: client?.phone ?? '+221 77 000 00 00',
       ref: firstContract.reference,
       message: `Bonjour ${name},\nNous vous informons que votre contrat ${firstContract.type} (${firstContract.reference}) arrive à échéance le ${firstContract.endDate}.\nNous restons à votre disposition pour organiser son renouvellement.\nCordialement, ${cabinet.name}`,
     };
@@ -40,24 +50,32 @@ export const RenewalsPage: React.FC = () => {
   const filteredContracts = useMemo(() => {
     return contracts
       .filter((ct) => {
-        if (filter === 'today') return ct.daysRemaining >= 0 && ct.daysRemaining <= 3;
-        if (filter === '7d') return ct.daysRemaining >= 0 && ct.daysRemaining <= 7;
-        if (filter === '30d') return ct.daysRemaining >= 0 && ct.daysRemaining <= 30;
-        if (filter === '60d') return ct.daysRemaining >= 0 && ct.daysRemaining <= 60;
+        if (filter === 'today')
+          return ct.status !== 'Suspendu' && ct.daysRemaining >= 0 && ct.daysRemaining <= 3;
+        if (filter === '7d')
+          return ct.status !== 'Suspendu' && ct.daysRemaining >= 0 && ct.daysRemaining <= 7;
+        if (filter === '30d')
+          return ct.status !== 'Suspendu' && ct.daysRemaining >= 0 && ct.daysRemaining <= 30;
+        if (filter === '60d')
+          return ct.status !== 'Suspendu' && ct.daysRemaining >= 0 && ct.daysRemaining <= 60;
         if (filter === 'expired') return ct.daysRemaining < 0 || ct.status === 'Expiré';
         return true;
       })
       .sort((a, b) => a.daysRemaining - b.daysRemaining);
   }, [contracts, filter]);
 
-  const count7d =
-    4 + contracts.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 7).length;
-  const count30d =
-    14 + contracts.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 30).length;
-  const count60d =
-    28 + contracts.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 60).length;
-  const countExpired =
-    11 + contracts.filter((c) => c.daysRemaining < 0 || c.status === 'Expiré').length;
+  const count7d = contracts.filter(
+    (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 7
+  ).length;
+  const count30d = contracts.filter(
+    (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 30
+  ).length;
+  const count60d = contracts.filter(
+    (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 60
+  ).length;
+  const countExpired = contracts.filter(
+    (c) => c.daysRemaining < 0 || c.status === 'Expiré'
+  ).length;
 
   const loadWhatsApp = (ct: Contract) => {
     const client = getClientById(ct.clientId);

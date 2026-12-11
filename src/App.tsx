@@ -16,6 +16,7 @@ import { ContractsListPage } from './pages/ContractsListPage';
 import { CurrentAccountDetailPage } from './pages/CurrentAccountDetailPage';
 import { CurrentAccountsListPage } from './pages/CurrentAccountsListPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DataImportPage } from './pages/DataImportPage';
 import { DeclareClaimPage } from './pages/DeclareClaimPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { LandingPage } from './pages/LandingPage';
@@ -64,12 +65,12 @@ const PageRouter: React.FC = () => {
       case 'current-accounts':
         return <CurrentAccountsListPage />;
       case 'current-account-detail':
-      case 'current-account-reconciliation':
         return <CurrentAccountDetailPage />;
       case 'production-export':
       case 'bordereaux':
-      case 'bordereau-detail':
         return <ProductionExportPage />;
+      case 'data-import':
+        return <DataImportPage />;
       case 'documents':
         return <DocumentsPage />;
       case 'reports':
@@ -84,10 +85,51 @@ const PageRouter: React.FC = () => {
   return <AppShell>{renderPage()}</AppShell>;
 };
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-light-surface flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 text-center flex flex-col items-center gap-3">
+            <h1 className="font-headline text-title-lg text-light-on-surface">
+              Une erreur d&apos;affichage est survenue
+            </h1>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Rechargez la page pour restaurer l&apos;affichage normal de votre espace AssurFlow.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+            >
+              Recharger l&apos;application
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
-    <AppProvider>
-      <PageRouter />
-    </AppProvider>
+    <AppErrorBoundary>
+      <AppProvider>
+        <PageRouter />
+      </AppProvider>
+    </AppErrorBoundary>
   );
 }

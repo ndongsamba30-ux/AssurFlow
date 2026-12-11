@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { DocumentCategoryBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import { SEED_DOCUMENTS } from '../data/seedData';
 import { DocumentCategory, DocumentItem, FileFormat } from '../types';
+import { parseFrDateStrict } from '../utils/productionExport';
 
 const CATEGORY_OPTIONS: DocumentCategory[] = [
   'Documents clients',
@@ -25,19 +25,25 @@ function getFileIcon(format: FileFormat): { icon: string; colorClass: string } {
   return { icon: 'picture_as_pdf', colorClass: 'text-light-error' };
 }
 
-function getDateBucket(dateStr: string): '7d' | 'month' | 'year' {
-  if (
-    dateStr.startsWith('28/11/2026') ||
-    dateStr.startsWith('29/11/2026') ||
-    dateStr.startsWith('01/12/2026') ||
-    dateStr.startsWith('02/12/2026')
-  ) {
+const REFERENCE_TODAY = parseFrDateStrict('02/12/2026')!;
+
+function getDateBucket(dateStr: string): '7d' | 'month' | 'year' | 'older' {
+  const dt = parseFrDateStrict(dateStr);
+  if (!dt) return 'older';
+  const diffDays = Math.round((REFERENCE_TODAY.getTime() - dt.getTime()) / 86400000);
+  if (diffDays >= 0 && diffDays <= 7) {
     return '7d';
   }
-  if (dateStr.endsWith('/11/2026') || dateStr.endsWith('/12/2026')) {
+  if (
+    (diffDays >= 0 && diffDays <= 30) ||
+    (dt.getUTCFullYear() === 2026 && dt.getUTCMonth() === 11)
+  ) {
     return 'month';
   }
-  return 'year';
+  if (dt.getUTCFullYear() === 2026) {
+    return 'year';
+  }
+  return 'older';
 }
 
 export const DocumentsPage: React.FC = () => {
@@ -65,8 +71,8 @@ export const DocumentsPage: React.FC = () => {
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState<DocumentCategory>('Documents clients');
   const [formClientId, setFormClientId] = useState(clients[0]?.id ?? 'cli-1');
-  const [formContractRef, setFormContractRef] = useState('');
-  const [formClaimRef, setFormClaimRef] = useState('');
+  const [formLinkKind, setFormLinkKind] = useState<'none' | 'contract' | 'claim'>('none');
+  const [formRelatedRef, setFormRelatedRef] = useState('');
   const [formFileType, setFormFileType] = useState<FileFormat>('PDF');
   const [formFileSize, setFormFileSize] = useState('1,1 Mo');
   const [formDesc, setFormDesc] = useState('');
@@ -74,35 +80,18 @@ export const DocumentsPage: React.FC = () => {
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
 
-  // KPI metrics scaled from Stitch baselines + live store mutations
-  const totalDelta = documents.length - SEED_DOCUMENTS.length;
-  const clientDocsDelta =
-    documents.filter((d) => d.category === 'Documents clients').length -
-    SEED_DOCUMENTS.filter((d) => d.category === 'Documents clients').length;
-  const contractDocsDelta =
-    documents.filter((d) => d.category === 'Contrats' || d.category === 'Attestations').length -
-    SEED_DOCUMENTS.filter((d) => d.category === 'Contrats' || d.category === 'Attestations')
-      .length;
-  const claimDocsDelta =
-    documents.filter(
-      (d) =>
-        d.category === 'Constats' ||
-        d.category === 'Factures' ||
-        d.category === 'Photos' ||
-        d.category === 'Documents de sinistres'
-    ).length -
-    SEED_DOCUMENTS.filter(
-      (d) =>
-        d.category === 'Constats' ||
-        d.category === 'Factures' ||
-        d.category === 'Photos' ||
-        d.category === 'Documents de sinistres'
-    ).length;
-
-  const totalDocsCount = Math.max(documents.length, 128 + totalDelta);
-  const clientDocsCount = Math.max(0, 46 + clientDocsDelta);
-  const contractDocsCount = Math.max(0, 54 + contractDocsDelta);
-  const claimDocsCount = Math.max(0, 28 + claimDocsDelta);
+  const totalDocsCount = documents.length;
+  const clientDocsCount = documents.filter((d) => d.category === 'Documents clients').length;
+  const contractDocsCount = documents.filter(
+    (d) => d.category === 'Contrats' || d.category === 'Attestations'
+  ).length;
+  const claimDocsCount = documents.filter(
+    (d) =>
+      d.category === 'Constats' ||
+      d.category === 'Factures' ||
+      d.category === 'Photos' ||
+      d.category === 'Documents de sinistres'
+  ).length;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -142,8 +131,8 @@ export const DocumentsPage: React.FC = () => {
     setFormName('');
     setFormCategory('Documents clients');
     setFormClientId(clients[0]?.id ?? 'cli-1');
-    setFormContractRef('');
-    setFormClaimRef('');
+    setFormLinkKind('none');
+    setFormRelatedRef('');
     setFormFileType('PDF');
     setFormFileSize('1,1 Mo');
     setFormDesc('');
@@ -158,8 +147,16 @@ export const DocumentsPage: React.FC = () => {
     setFormClientId(doc.clientId);
     const isClaimRef = claims.some((c) => c.reference === doc.relatedRef);
     const isContractRef = contracts.some((c) => c.reference === doc.relatedRef);
-    setFormContractRef(isContractRef ? doc.relatedRef : '');
-    setFormClaimRef(isClaimRef ? doc.relatedRef : '');
+    if (isClaimRef) {
+      setFormLinkKind('claim');
+      setFormRelatedRef(doc.relatedRef);
+    } else if (isContractRef) {
+      setFormLinkKind('contract');
+      setFormRelatedRef(doc.relatedRef);
+    } else {
+      setFormLinkKind('none');
+      setFormRelatedRef('');
+    }
     setFormFileType(doc.fileType);
     setFormFileSize(doc.fileSize);
     setFormDesc(doc.description ?? '');
@@ -187,7 +184,7 @@ export const DocumentsPage: React.FC = () => {
       return;
     }
     const relatedRef =
-      formClaimRef || formContractRef || editingDoc?.relatedRef || 'Dossier client';
+      formLinkKind === 'none' ? 'Dossier client' : formRelatedRef.trim() || 'Dossier client';
 
     if (editingDoc) {
       updateDocument(editingDoc.id, {
@@ -635,47 +632,98 @@ export const DocumentsPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <div className="flex flex-col gap-1.5">
                   <label
-                    htmlFor="input-doc-contract"
+                    htmlFor="input-doc-link-kind"
                     className="font-label text-label-md text-light-on-surface"
                   >
-                    Contrat associé (facultatif)
+                    Dossier associé (facultatif)
                   </label>
                   <select
-                    id="input-doc-contract"
-                    value={formContractRef}
-                    onChange={(e) => setFormContractRef(e.target.value)}
+                    id="input-doc-link-kind"
+                    value={formLinkKind}
+                    onChange={(e) => {
+                      const nextKind = e.target.value as 'none' | 'contract' | 'claim';
+                      setFormLinkKind(nextKind);
+                      if (nextKind === 'none') {
+                        setFormRelatedRef('');
+                      } else if (nextKind === 'contract') {
+                        const firstForClient = contracts.find((c) => c.clientId === formClientId);
+                        setFormRelatedRef(firstForClient?.reference ?? contracts[0]?.reference ?? '');
+                      } else {
+                        const firstForClient = claims.find((c) => c.clientId === formClientId);
+                        setFormRelatedRef(firstForClient?.reference ?? claims[0]?.reference ?? '');
+                      }
+                    }}
                     className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
                   >
-                    <option value="">Aucun contrat</option>
-                    {contracts.map((ct) => (
-                      <option key={ct.id} value={ct.reference}>
-                        {ct.reference}
-                      </option>
-                    ))}
+                    <option value="none">Dossier client général</option>
+                    <option value="contract">Contrat d&apos;assurance</option>
+                    <option value="claim">Dossier sinistre</option>
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="input-doc-claim"
-                    className="font-label text-label-md text-light-on-surface"
-                  >
-                    Sinistre associé (facultatif)
-                  </label>
-                  <select
-                    id="input-doc-claim"
-                    value={formClaimRef}
-                    onChange={(e) => setFormClaimRef(e.target.value)}
-                    className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
-                  >
-                    <option value="">Aucun sinistre</option>
-                    {claims.map((cl) => (
-                      <option key={cl.id} value={cl.reference}>
-                        {cl.reference}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {formLinkKind === 'contract' && (
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="input-doc-contract"
+                      className="font-label text-label-md text-light-on-surface"
+                    >
+                      Référence du contrat
+                    </label>
+                    <select
+                      id="input-doc-contract"
+                      value={formRelatedRef}
+                      onChange={(e) => setFormRelatedRef(e.target.value)}
+                      className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                    >
+                      <option value="">Choisir un contrat...</option>
+                      {[...contracts]
+                        .sort((a, b) =>
+                          a.clientId === formClientId && b.clientId !== formClientId
+                            ? -1
+                            : b.clientId === formClientId && a.clientId !== formClientId
+                              ? 1
+                              : 0
+                        )
+                        .map((ct) => (
+                          <option key={ct.id} value={ct.reference}>
+                            {ct.reference} — {getClientName(ct.clientId)}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+
+                {formLinkKind === 'claim' && (
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="input-doc-claim"
+                      className="font-label text-label-md text-light-on-surface"
+                    >
+                      Référence du sinistre
+                    </label>
+                    <select
+                      id="input-doc-claim"
+                      value={formRelatedRef}
+                      onChange={(e) => setFormRelatedRef(e.target.value)}
+                      className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-light-on-surface"
+                    >
+                      <option value="">Choisir un sinistre...</option>
+                      {[...claims]
+                        .sort((a, b) =>
+                          a.clientId === formClientId && b.clientId !== formClientId
+                            ? -1
+                            : b.clientId === formClientId && a.clientId !== formClientId
+                              ? 1
+                              : 0
+                        )
+                        .map((cl) => (
+                          <option key={cl.id} value={cl.reference}>
+                            {cl.reference} — {getClientName(cl.clientId)}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">

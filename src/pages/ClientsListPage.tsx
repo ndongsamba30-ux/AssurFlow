@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ClientTypeBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import { SEED_CLIENTS } from '../data/seedData';
 import { Client, ClientType } from '../types';
+
+const PAGE_SIZE = 15;
 
 export const ClientsListPage: React.FC = () => {
   const { clients, contracts, navigate, updateClient, showToast } = useApp();
@@ -17,8 +18,6 @@ export const ClientsListPage: React.FC = () => {
   const [editAddress, setEditAddress] = useState('');
   const [editType, setEditType] = useState<ClientType>('Particulier');
 
-  const portfolioTotal = 148 + (clients.length - SEED_CLIENTS.length);
-
   const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
     return clients.filter((c) => {
@@ -31,6 +30,13 @@ export const ClientsListPage: React.FC = () => {
       return matchQuery && matchType;
     });
   }, [clients, search, typeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredClients.length / PAGE_SIZE));
+  const safePage = Math.min(pageIdx, totalPages);
+  const paginatedClients = useMemo(
+    () => filteredClients.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredClients, safePage]
+  );
 
   const contractCountFor = (clientId: string) =>
     contracts.filter((ct) => ct.clientId === clientId).length;
@@ -69,16 +75,29 @@ export const ClientsListPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('client-new')}
-          className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors hover:bg-brand-navy/90 self-start sm:self-auto whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            person_add
-          </span>
-          <span>Ajouter un client</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => navigate('data-import', { importTarget: 'clients' })}
+            className="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-2.5 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              upload_file
+            </span>
+            <span>Importer Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('client-new')}
+            className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg transition-colors hover:bg-brand-navy/90 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              person_add
+            </span>
+            <span>Ajouter un client</span>
+          </button>
+        </div>
       </section>
 
       {/* Search & Filters Toolbar */}
@@ -98,7 +117,10 @@ export const ClientsListPage: React.FC = () => {
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPageIdx(1);
+              }}
               placeholder="Rechercher par nom ou téléphone (+221)..."
               className="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -110,7 +132,10 @@ export const ClientsListPage: React.FC = () => {
             </span>
             <select
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as 'all' | ClientType)}
+              onChange={(e) => {
+                setTypeFilter(e.target.value as 'all' | ClientType);
+                setPageIdx(1);
+              }}
               className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
             >
               <option value="all">Tous les clients</option>
@@ -122,7 +147,7 @@ export const ClientsListPage: React.FC = () => {
 
         <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
           {filteredClients.length} client{filteredClients.length > 1 ? 's' : ''} affiché
-          {filteredClients.length > 1 ? 's' : ''} sur {portfolioTotal}
+          {filteredClients.length > 1 ? 's' : ''} sur {clients.length}
         </p>
       </section>
 
@@ -181,7 +206,7 @@ export const ClientsListPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
-                {filteredClients.map((c) => (
+                {paginatedClients.map((c) => (
                   <tr
                     key={c.id}
                     className="hover:bg-light-surface-container-low transition-colors"
@@ -263,6 +288,7 @@ export const ClientsListPage: React.FC = () => {
               onClick={() => {
                 setSearch('');
                 setTypeFilter('all');
+                setPageIdx(1);
               }}
               className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low"
             >
@@ -274,15 +300,15 @@ export const ClientsListPage: React.FC = () => {
         {/* Pagination Footer */}
         <div className="px-gutter-md lg:px-gutter-lg py-3 border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
           <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-            Page {pageIdx} sur 22
+            Page {safePage} sur {totalPages}
           </span>
           <div className="inline-flex items-center gap-gutter-xs">
             <button
               type="button"
-              disabled={pageIdx <= 1}
+              disabled={safePage <= 1}
               onClick={() => setPageIdx((p) => Math.max(1, p - 1))}
               className={`px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-md ${
-                pageIdx <= 1
+                safePage <= 1
                   ? 'bg-light-surface-variant text-light-on-surface-variant cursor-not-allowed'
                   : 'bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'
               }`}
@@ -291,8 +317,13 @@ export const ClientsListPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setPageIdx((p) => Math.min(22, p + 1))}
-              className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"
+              disabled={safePage >= totalPages}
+              onClick={() => setPageIdx((p) => Math.min(totalPages, p + 1))}
+              className={`px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-md ${
+                safePage >= totalPages
+                  ? 'bg-light-surface-variant text-light-on-surface-variant cursor-not-allowed'
+                  : 'bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'
+              }`}
             >
               Suivant
             </button>

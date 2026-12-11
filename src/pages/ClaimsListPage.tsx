@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ClaimStatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import { SEED_CLAIMS } from '../data/seedData';
 import { ClaimStatus, ClaimType, InsuranceCompany } from '../types';
+import { parseFrDateStrict } from '../utils/productionExport';
 import { getFilterableCompanyNames } from '../utils/referentials';
 
 export const ClaimsListPage: React.FC = () => {
@@ -22,21 +22,16 @@ export const ClaimsListPage: React.FC = () => {
     [insuranceCompanies, claims]
   );
 
-  const delta = claims.length - SEED_CLAIMS.length;
-  const totalClaims = 42 + delta;
-  const declaredCount =
-    4 + claims.filter((c) => c.status === 'Déclaré').length;
-  const inProgressCount =
-    10 + claims.filter((c) => c.status === 'En cours').length;
-  const waitingDocsCount =
-    4 + claims.filter((c) => c.status === 'En attente de pièces').length;
-  const waitingInsurerCount =
-    5 + claims.filter((c) => c.status === "En attente de l'assureur").length;
-  const closedCount =
-    14 +
-    claims.filter(
-      (c) => c.status === 'Indemnisé' || c.status === 'Clôturé'
-    ).length;
+  const totalClaims = claims.length;
+  const declaredCount = claims.filter((c) => c.status === 'Déclaré').length;
+  const inProgressCount = claims.filter((c) => c.status === 'En cours').length;
+  const waitingDocsCount = claims.filter((c) => c.status === 'En attente de pièces').length;
+  const waitingInsurerCount = claims.filter(
+    (c) => c.status === "En attente de l'assureur"
+  ).length;
+  const closedCount = claims.filter(
+    (c) => c.status === 'Indemnisé' || c.status === 'Clôturé'
+  ).length;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -50,12 +45,21 @@ export const ClaimsListPage: React.FC = () => {
       const matchT = typeFilter === 'all' || cl.type === typeFilter;
       const matchC = companyFilter === 'all' || cl.company === companyFilter;
       const matchS = statusFilter === 'all' || cl.status === statusFilter;
-      const matchP =
-        periodFilter === 'all' ||
-        (periodFilter === 'month' &&
-          (cl.incidentDate.endsWith('/11/2026') || cl.incidentDate.endsWith('/12/2026'))) ||
-        (periodFilter === 'quarter' && cl.incidentDate.endsWith('/2026')) ||
-        (periodFilter === 'year' && cl.incidentDate.endsWith('/2026'));
+      let matchP = periodFilter === 'all';
+      if (!matchP) {
+        const dt = parseFrDateStrict(cl.incidentDate);
+        if (dt) {
+          const year = dt.getUTCFullYear();
+          const month = dt.getUTCMonth() + 1;
+          if (periodFilter === 'month') {
+            matchP = year === 2026 && month === 12;
+          } else if (periodFilter === 'quarter') {
+            matchP = year === 2026 && month >= 10 && month <= 12;
+          } else if (periodFilter === 'year') {
+            matchP = year === 2026;
+          }
+        }
+      }
       return matchQ && matchT && matchC && matchS && matchP;
     });
   }, [claims, search, typeFilter, companyFilter, statusFilter, periodFilter, getClientName]);
@@ -71,16 +75,29 @@ export const ClaimsListPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('claim-new')}
-          className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-brand-navy/90 self-start sm:self-auto whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            add
-          </span>
-          <span>Nouveau sinistre</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => navigate('data-import', { importTarget: 'claims' })}
+            className="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-2.5 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              upload_file
+            </span>
+            <span>Importer Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('claim-new')}
+            className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 bg-light-primary text-light-on-primary rounded font-label text-label-lg hover:bg-brand-navy/90 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              add
+            </span>
+            <span>Nouveau sinistre</span>
+          </button>
+        </div>
       </section>
 
       {/* 6 KPI Cards */}

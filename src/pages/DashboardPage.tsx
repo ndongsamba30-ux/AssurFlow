@@ -1,33 +1,54 @@
 import React, { useState } from 'react';
 import { ClaimStatusBadge, RenewalStatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
-import { SEED_CLIENTS, SEED_CONTRACTS } from '../data/seedData';
+import { parseFrDateStrict } from '../utils/productionExport';
 
 export const DashboardPage: React.FC = () => {
   const { clients, contracts, claims, activities, navigate, getClientName } = useApp();
   const [period, setPeriod] = useState('today');
 
-  const clientDelta = clients.length - SEED_CLIENTS.length;
-  const contractDelta = contracts.length - SEED_CONTRACTS.length;
+  const refDate = parseFrDateStrict('02/12/2026')!;
+  const newClientsInPeriod = clients.filter((c) => {
+    const dt = parseFrDateStrict(c.createdAt);
+    if (!dt) return false;
+    const diffDays = Math.round((refDate.getTime() - dt.getTime()) / 86400000);
+    if (period === 'today') return diffDays === 0;
+    if (period === '30d') return diffDays >= 0 && diffDays <= 30;
+    return diffDays >= 0 && diffDays <= 90;
+  }).length;
 
-  const totalClientsDisplay =
-    (period === 'today' ? 148 : period === '30d' ? 148 : 142) + clientDelta;
-  const activeContractsDisplay =
-    (period === 'today' ? 312 : period === '30d' ? 312 : 298) + contractDelta;
-  const upcomingRenewalsDisplay =
-    14 + contracts.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 30).length;
-  const urgentRenewalsCount =
-    4 + contracts.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 7).length;
-  const activeClaimsDisplay =
-    7 +
-    claims.filter(
-      (c) => c.status !== 'Indemnisé' && c.status !== 'Refusé' && c.status !== 'Clôturé'
-    ).length;
-  const pendingDocsDisplay =
-    4 + claims.filter((c) => c.status === 'En attente de pièces').length;
+  const activeContractsList = contracts.filter(
+    (c) => c.status === 'Actif' || c.status === 'À renouveler'
+  );
+  const activePortfolioPct =
+    contracts.length > 0
+      ? Math.round((activeContractsList.length / contracts.length) * 100)
+      : 0;
 
-  const upcomingContracts = contracts
-    .filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 30)
+  const upcomingRenewalsList = contracts.filter(
+    (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 30
+  );
+  const urgentRenewalsCount = contracts.filter(
+    (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 7
+  ).length;
+
+  const activeClaimsList = claims.filter(
+    (c) => c.status !== 'Indemnisé' && c.status !== 'Refusé' && c.status !== 'Clôturé'
+  );
+  const insurerWaitingCount = activeClaimsList.filter(
+    (c) => c.status === "En attente de l'assureur"
+  ).length;
+  const pendingDocsDisplay = claims.filter(
+    (c) => c.status === 'En attente de pièces'
+  ).length;
+
+  const totalClientsDisplay = clients.length;
+  const activeContractsDisplay = activeContractsList.length;
+  const upcomingRenewalsDisplay = upcomingRenewalsList.length;
+  const activeClaimsDisplay = activeClaimsList.length;
+
+  const upcomingContracts = upcomingRenewalsList
+    .slice()
     .sort((a, b) => a.daysRemaining - b.daysRemaining)
     .slice(0, 5);
 
@@ -139,7 +160,12 @@ export const DashboardPage: React.FC = () => {
               {totalClientsDisplay}
             </p>
             <p className="font-label text-label-md text-success mt-1">
-              +{6 + clientDelta} ce mois
+              +{newClientsInPeriod}{' '}
+              {period === 'today'
+                ? "aujourd'hui"
+                : period === '30d'
+                  ? 'sur 30 jours'
+                  : 'ce trimestre'}
             </p>
           </div>
         </article>
@@ -163,7 +189,7 @@ export const DashboardPage: React.FC = () => {
               {activeContractsDisplay}
             </p>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-              94 % du portefeuille
+              {activePortfolioPct} % du portefeuille ({contracts.length} au total)
             </p>
           </div>
         </article>
@@ -187,7 +213,7 @@ export const DashboardPage: React.FC = () => {
               {upcomingRenewalsDisplay}
             </p>
             <p className="font-label text-label-md text-light-error mt-1 tabular-nums">
-              {urgentRenewalsCount} urgents (J-7)
+              {urgentRenewalsCount} urgent{urgentRenewalsCount > 1 ? 's' : ''} (J-7)
             </p>
           </div>
         </article>
@@ -211,7 +237,7 @@ export const DashboardPage: React.FC = () => {
               {activeClaimsDisplay}
             </p>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-              4 chez l&apos;assureur
+              {insurerWaitingCount} chez l&apos;assureur
             </p>
           </div>
         </article>

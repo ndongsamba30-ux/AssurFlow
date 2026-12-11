@@ -4,6 +4,7 @@ import {
   getResolvedContractCommission,
   isContractFinanciallyComplete,
 } from './contractFinancials';
+import { normalizeAccountCompanyKey } from './currentAccounts';
 
 export type ProductionPeriodMode = 'monthly' | 'quarterly' | 'annual' | 'custom';
 
@@ -221,12 +222,20 @@ export function buildProductionExportPreview(params: {
 
   const clientMap = new Map(params.clients.map((c) => [c.id, c.name]));
 
+  const normalizedCompanyFilter =
+    params.companyFilter === 'ALL'
+      ? null
+      : normalizeAccountCompanyKey(params.companyFilter);
+
   const matchingContracts = params.contracts
     .filter((ct) => {
       if (!isEffectiveDateInRange(ct.startDate, params.startDate, params.endDate)) {
         return false;
       }
-      if (params.companyFilter !== 'ALL' && ct.company !== params.companyFilter) {
+      if (
+        normalizedCompanyFilter !== null &&
+        normalizeAccountCompanyKey(ct.company) !== normalizedCompanyFilter
+      ) {
         return false;
       }
       if (params.typeFilter !== 'ALL' && ct.type !== params.typeFilter) {
@@ -403,12 +412,12 @@ export function buildProductionWorkbook(
     preview.typeFilter === 'ALL' ? 'Tous les types' : preview.typeFilter;
 
   // =========================================================================
-  // ONGLET 1 : Production globale (colonnes exactes de référence)
+  // ONGLET 1 : Bordereau global (colonnes exactes de référence)
   // =========================================================================
-  const wsGlobal = wb.addWorksheet('Production globale');
+  const wsGlobal = wb.addWorksheet('Bordereau global');
   wsGlobal.views = [{ state: 'frozen', ySplit: 6 }];
 
-  wsGlobal.getCell('A1').value = `${cabinetName} — Export de production globale`;
+  wsGlobal.getCell('A1').value = `${cabinetName} — Bordereau de production globale`;
   wsGlobal.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FF0F2547' } };
   wsGlobal.getCell('A2').value = `Période (Date d'effet) : ${preview.periodStart} au ${preview.periodEnd} (${preview.periodLabel}) · Compagnie : ${companyLabel} · Type : ${typeLabel}`;
   wsGlobal.getCell('A2').font = { size: 10, color: { argb: 'FF334155' } };
@@ -505,7 +514,7 @@ export function buildProductionWorkbook(
   const wsSummary = wb.addWorksheet('Synthèse par compagnie');
   wsSummary.views = [{ state: 'frozen', ySplit: 5 }];
 
-  wsSummary.getCell('A1').value = `${cabinetName} — Synthèse de production par compagnie`;
+  wsSummary.getCell('A1').value = `${cabinetName} — Synthèse des bordereaux par compagnie`;
   wsSummary.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FF0F2547' } };
   wsSummary.getCell('A2').value = `Période (Date d'effet) : ${preview.periodStart} au ${preview.periodEnd} · Type : ${typeLabel} · Devise : FCFA`;
   wsSummary.getCell('A2').font = { size: 10, color: { argb: 'FF334155' } };
@@ -730,7 +739,7 @@ export async function exportProductionExcel(
           .replace(/[^a-z0-9]+/g, '_')
           .replace(/^_|_$/g, '');
   const periodSlug = `${preview.periodStart.replace(/\//g, '-')}_au_${preview.periodEnd.replace(/\//g, '-')}`;
-  const filename = `assurflow_production_${compSlug}_${periodSlug}.xlsx`;
+  const filename = `assurflow_bordereau_${compSlug}_${periodSlug}.xlsx`;
   await downloadWorkbookXlsx(wb, filename);
   return filename;
 }

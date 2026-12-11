@@ -17,6 +17,7 @@ import {
 export const AddContractPage: React.FC = () => {
   const {
     clients,
+    contracts,
     insuranceCompanies,
     insuranceTypes,
     navParams,
@@ -150,6 +151,17 @@ export const AddContractPage: React.FC = () => {
       return;
     }
 
+    const savedReference = reference.trim();
+    const hasDuplicateRef = contracts.some(
+      (c) => c.reference.trim().toLowerCase() === savedReference.toLowerCase()
+    );
+    if (hasDuplicateRef) {
+      setErrorText(
+        `Un contrat avec la référence « ${savedReference} » existe déjà dans votre portefeuille.`
+      );
+      return;
+    }
+
     if (!emissionMode) {
       setErrorText(
         "Veuillez sélectionner un mode d'émission (Comptant, À terme ou À qualifier)."
@@ -182,7 +194,6 @@ export const AddContractPage: React.FC = () => {
       return;
     }
 
-    const savedReference = reference.trim();
     const rateSource = resolveCommissionRateSource(
       type,
       parsedCommissionRate,

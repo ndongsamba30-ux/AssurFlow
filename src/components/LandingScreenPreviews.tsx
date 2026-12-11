@@ -538,7 +538,7 @@ const CurrentAccountsScreenPreview: React.FC = () => (
             </tr>
             <tr>
               <td className="px-3 py-2 font-medium text-light-on-surface whitespace-nowrap">
-                AXA Assurances
+                AXA Sénégal
               </td>
               <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                 6 180 000 FCFA
@@ -572,7 +572,7 @@ const CurrentAccountsScreenPreview: React.FC = () => (
             </tr>
             <tr>
               <td className="px-3 py-2 font-medium text-light-on-surface whitespace-nowrap">
-                ASKIA Assurances
+                Askia Assurances
               </td>
               <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                 1 840 000 FCFA

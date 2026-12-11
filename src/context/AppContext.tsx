@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
-  AccountReserve,
   ActivityItem,
   CabinetInfo,
   CimaRubrique,
@@ -15,18 +14,19 @@ import {
   GeneralPrefs,
   InsuranceCompanyItem,
   InsuranceTypeItem,
-  InsurerStatementLine,
   NotificationItem,
   NotificationPrefs,
   OperationSourceMode,
   PageId,
-  QuarterlyValidation,
-  ReconciliationDiscrepancy,
   RenewalStatus,
   SettledContractAllocation,
   UserProfile,
 } from '../types';
-import { calculateContractCommission } from '../utils/contractFinancials';
+import {
+  calculateContractCommission,
+  computeDaysRemaining,
+  resolveContractStatus,
+} from '../utils/contractFinancials';
 import {
   ensureCurrentAccountsForContracts,
   normalizeAccountCompanyKey,
@@ -48,26 +48,32 @@ import {
   SEED_PROFILE,
 } from '../data/seedData';
 import {
-  SEED_ACCOUNT_RESERVES,
   SEED_CURRENT_ACCOUNTS,
   SEED_CURRENT_ACCOUNT_OPERATIONS,
-  SEED_INSURER_STATEMENT_LINES,
-  SEED_QUARTERLY_VALIDATIONS,
-  SEED_RECONCILIATION_DISCREPANCIES,
 } from '../data/comptesCourantsSeed';
+
 import {
-  Bordereau,
-  BordereauCategory,
-  BordereauLine,
-  CanonicalCompanyKey,
-  ContractDateReferenceRule,
-  generateNextBordereauReference,
-  getCanonicalCompanyInfo,
-  isDateInPeriod,
-  previewBordereauGeneration,
-} from '../utils/bordereaux';
+  AnyNormalizedImport,
+  ImportEntityType,
+  NormalizedClaimImport,
+  NormalizedClientImport,
+  NormalizedContractImport,
+} from '../utils/excelImport';
 
 const STORAGE_KEY = 'assurflow_state_v1';
+
+export interface BatchImportCommitReport {
+  batchId: string;
+  entity: ImportEntityType;
+  fileName: string;
+  createdCount: number;
+  updatedCount: number;
+  autoCreatedClientsCount: number;
+  accountsCreatedCount: number;
+  skippedCount: number;
+  incompleteContractsCount: number;
+  timestamp: string;
+}
 
 interface NavigationParams {
   clientId?: string;
@@ -79,8 +85,7 @@ interface NavigationParams {
   focusNewOperation?: boolean;
   initialRubrique?: CimaRubrique;
   statementPeriod?: StatementPeriodScope;
-  bordereauId?: string;
-  bordereauTab?: 'liste' | 'a-verifier' | 'ventilation';
+  importTarget?: ImportEntityType;
 }
 
 interface PersistedState {
@@ -98,11 +103,6 @@ interface PersistedState {
   notifications: NotificationItem[];
   currentAccounts: CurrentAccount[];
   currentAccountOperations: CurrentAccountOperation[];
-  insurerStatementLines: InsurerStatementLine[];
-  reconciliationDiscrepancies: ReconciliationDiscrepancy[];
-  accountReserves: AccountReserve[];
-  quarterlyValidations: QuarterlyValidation[];
-  bordereaux: Bordereau[];
   insuranceCompanies: InsuranceCompanyItem[];
   insuranceTypes: InsuranceTypeItem[];
 }
@@ -200,44 +200,6 @@ interface AppContextValue extends PersistedState {
       observations: string;
     }
   ) => CurrentAccountOperation | null;
-  updateDiscrepancy: (
-    id: string,
-    patch: Partial<Pick<ReconciliationDiscrepancy, 'comment' | 'resolved' | 'category'>>
-  ) => void;
-  addDiscrepancy: (
-    data: Omit<ReconciliationDiscrepancy, 'id'>
-  ) => ReconciliationDiscrepancy;
-  updateStatementLine: (
-    id: string,
-    patch: Partial<Pick<InsurerStatementLine, 'debitFcfa' | 'creditFcfa' | 'pointed'>>
-  ) => void;
-  saveAccountReserve: (
-    payload: Omit<AccountReserve, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
-  ) => AccountReserve;
-  saveQuarterlyValidation: (payload: QuarterlyValidation) => void;
-  updateAccountClosingDate: (accountId: string, closingDate: string) => void;
-  generateProvisionalBordereau: (payload: {
-    companyKey: CanonicalCompanyKey;
-    category: BordereauCategory;
-    periodLabel: string;
-    periodStart: string;
-    periodEnd: string;
-    dateReferenceRule: ContractDateReferenceRule;
-    observations?: string;
-  }) => { bordereau: Bordereau; reusedExisting: boolean };
-  refreshProvisionalBordereau: (bordereauId: string) => Bordereau | null;
-  validateBordereau: (bordereauId: string) => Bordereau | null;
-  cancelProvisionalBordereau: (bordereauId: string, reason: string) => Bordereau | null;
-  createComplementaryBordereau: (
-    parentBordereauId: string,
-    dateReferenceRule?: ContractDateReferenceRule
-  ) => Bordereau | null;
-  createRectifyingBordereau: (
-    targetBordereauId: string,
-    rectificationReason: string,
-    dateReferenceRule?: ContractDateReferenceRule
-  ) => Bordereau | null;
-  updateBordereauObservations: (bordereauId: string, observations: string) => void;
   addInsuranceCompany: (payload: {
     name: string;
     code: string;
@@ -270,44 +232,46 @@ interface AppContextValue extends PersistedState {
     year?: string;
     companyRepresentative?: string;
   }) => { ok: true; account: CurrentAccount } | { ok: false; error: string };
+  lastImportBatchInfo: { batchId: string; summaryLabel: string } | null;
+  commitExcelImportBatch: (payload: {
+    entity: ImportEntityType;
+    fileName: string;
+    items: AnyNormalizedImport[];
+    skippedCount: number;
+  }) => BatchImportCommitReport;
+  rollbackLastImportBatch: () => boolean;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-function getDefaultPersistedState(): PersistedState {
-  return {
-    isAuthenticated: false,
-    clients: SEED_CLIENTS,
-    contracts: SEED_CONTRACTS,
-    claims: SEED_CLAIMS,
-    documents: SEED_DOCUMENTS,
-    activities: SEED_ACTIVITIES,
-    collaborators: SEED_COLLABORATORS,
-    profile: SEED_PROFILE,
-    cabinet: SEED_CABINET,
-    generalPrefs: SEED_GENERAL_PREFS,
-    notificationPrefs: SEED_NOTIFICATION_PREFS,
-    notifications: SEED_NOTIFICATIONS,
-    currentAccounts: ensureCurrentAccountsForContracts(
-      SEED_CURRENT_ACCOUNTS,
-      SEED_CONTRACTS,
-      SEED_INSURANCE_COMPANIES
-    ),
-    currentAccountOperations: SEED_CURRENT_ACCOUNT_OPERATIONS.map((op) => ({
-      ...op,
-      sourceMode: op.sourceMode ?? 'legacy-seed',
-    })),
-    insurerStatementLines: SEED_INSURER_STATEMENT_LINES,
-    reconciliationDiscrepancies: SEED_RECONCILIATION_DISCREPANCIES,
-    accountReserves: SEED_ACCOUNT_RESERVES,
-    quarterlyValidations: SEED_QUARTERLY_VALIDATIONS,
-    bordereaux: [],
-    insuranceCompanies: SEED_INSURANCE_COMPANIES,
-    insuranceTypes: SEED_INSURANCE_TYPES,
-  };
+function canonicalizeCompanyName(raw: string): string {
+  const trimmed = (raw ?? '').trim();
+  const normalized = trimmed
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+  if (normalized === 'axa assurances' || normalized === 'axa senegal' || normalized === 'axa') {
+    return 'AXA Sénégal';
+  }
+  if (normalized === 'askia assurances' || normalized === 'askia') {
+    return 'Askia Assurances';
+  }
+  return trimmed;
 }
 
-function normalizeVerifiedContractCommission(contract: Contract): Contract {
+function normalizeContractRecord(contract: Contract): Contract {
+  const company = canonicalizeCompanyName(contract.company ?? '');
+  const safeEndDate = contract.endDate || formatToday();
+  const safeStartDate = contract.startDate || formatToday();
+  const daysRemaining = computeDaysRemaining(safeEndDate, formatToday());
+  const status = resolveContractStatus(
+    safeEndDate,
+    contract.status,
+    contract.renewalStatus,
+    formatToday()
+  );
+  let commissionAmountFcfa = contract.commissionAmountFcfa;
   if (
     contract.netPremiumFcfa != null &&
     contract.accessoriesFcfa != null &&
@@ -318,11 +282,60 @@ function normalizeVerifiedContractCommission(contract: Contract): Contract {
       contract.accessoriesFcfa,
       contract.commissionRatePercent
     );
-    if (recalculated !== null && recalculated !== contract.commissionAmountFcfa) {
-      return { ...contract, commissionAmountFcfa: recalculated };
+    if (recalculated !== null) {
+      commissionAmountFcfa = recalculated;
     }
   }
-  return contract;
+  return {
+    ...contract,
+    reference: contract.reference ?? '',
+    type: contract.type ?? '',
+    clientId: contract.clientId ?? '',
+    startDate: safeStartDate,
+    endDate: safeEndDate,
+    company,
+    daysRemaining,
+    status,
+    commissionAmountFcfa,
+  };
+}
+
+function normalizeCurrentAccountStatus(rawStatus: unknown): CurrentAccount['status'] {
+  if (rawStatus === 'Validé') return 'Validé';
+  if (rawStatus === 'En attente de validation') return 'En attente de validation';
+  return 'À jour';
+}
+
+function getDefaultPersistedState(): PersistedState {
+  const contracts = SEED_CONTRACTS.map(normalizeContractRecord);
+  return {
+    isAuthenticated: false,
+    clients: SEED_CLIENTS,
+    contracts,
+    claims: SEED_CLAIMS.map((cl) => ({
+      ...cl,
+      company: canonicalizeCompanyName(cl.company),
+    })),
+    documents: SEED_DOCUMENTS,
+    activities: SEED_ACTIVITIES,
+    collaborators: SEED_COLLABORATORS,
+    profile: SEED_PROFILE,
+    cabinet: SEED_CABINET,
+    generalPrefs: SEED_GENERAL_PREFS,
+    notificationPrefs: SEED_NOTIFICATION_PREFS,
+    notifications: SEED_NOTIFICATIONS,
+    currentAccounts: ensureCurrentAccountsForContracts(
+      SEED_CURRENT_ACCOUNTS,
+      contracts,
+      SEED_INSURANCE_COMPANIES
+    ),
+    currentAccountOperations: SEED_CURRENT_ACCOUNT_OPERATIONS.map((op) => ({
+      ...op,
+      sourceMode: op.sourceMode ?? 'legacy-seed',
+    })),
+    insuranceCompanies: SEED_INSURANCE_COMPANIES,
+    insuranceTypes: SEED_INSURANCE_TYPES,
+  };
 }
 
 function loadInitialState(): PersistedState {
@@ -332,20 +345,57 @@ function loadInitialState(): PersistedState {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const defaults = getDefaultPersistedState();
     const rawContracts = parsed.contracts?.length ? parsed.contracts : defaults.contracts;
-    const normalizedContracts = rawContracts.map(normalizeVerifiedContractCommission);
-    const resolvedCompanies =
+    const normalizedContracts = rawContracts.map(normalizeContractRecord);
+    const resolvedCompanies = (
       Array.isArray(parsed.insuranceCompanies) && parsed.insuranceCompanies.length
         ? parsed.insuranceCompanies
-        : defaults.insuranceCompanies;
-    const baseAccounts =
+        : defaults.insuranceCompanies
+    ).map((comp) => ({
+      ...comp,
+      name: canonicalizeCompanyName(comp.name ?? ''),
+    }));
+    const resolvedTypes = (
+      Array.isArray(parsed.insuranceTypes) && parsed.insuranceTypes.length
+        ? parsed.insuranceTypes
+        : defaults.insuranceTypes
+    ).map((t) => ({
+      ...t,
+      companyName: t.companyName ? canonicalizeCompanyName(t.companyName) : t.companyName,
+    }));
+    const rawAccounts =
       Array.isArray(parsed.currentAccounts) && parsed.currentAccounts.length
         ? parsed.currentAccounts
         : defaults.currentAccounts;
+    const baseAccounts: CurrentAccount[] = rawAccounts.map((acc, idx) => {
+      const company = canonicalizeCompanyName(acc.company ?? '') || 'Compagnie';
+      return {
+        ...acc,
+        id: acc.id || `cc-legacy-${idx}`,
+        company,
+        accountNumber: acc.accountNumber || 'CC-COMP-2026',
+        periodLabel: acc.periodLabel || 'Exercice 2026',
+        periodStart: acc.periodStart || '01/01/2026',
+        periodEnd: acc.periodEnd || '31/12/2026',
+        quarter: acc.quarter || 'T4 2026',
+        year: acc.year || '2026',
+        closingDate: acc.closingDate || '31/12/2026',
+        status: normalizeCurrentAccountStatus(acc.status),
+        lastUpdated: acc.lastUpdated || formatToday(),
+        statementReceivedDate: acc.statementReceivedDate || '—',
+        companyRepresentative: acc.companyRepresentative || 'Interlocuteur compagnie',
+      };
+    });
+    const normalizedClaims = (parsed.claims?.length ? parsed.claims : defaults.claims).map(
+      (cl) => ({
+        ...cl,
+        company: canonicalizeCompanyName(cl.company ?? ''),
+      })
+    );
     return {
       isAuthenticated: parsed.isAuthenticated ?? defaults.isAuthenticated,
       clients: parsed.clients?.length ? parsed.clients : defaults.clients,
       contracts: normalizedContracts,
-      claims: parsed.claims?.length ? parsed.claims : defaults.claims,
+      claims: normalizedClaims,
       documents: parsed.documents?.length ? parsed.documents : defaults.documents,
       activities: parsed.activities?.length ? parsed.activities : defaults.activities,
       collaborators: parsed.collaborators?.length ? parsed.collaborators : defaults.collaborators,
@@ -359,32 +409,21 @@ function loadInitialState(): PersistedState {
         normalizedContracts,
         resolvedCompanies
       ),
-      currentAccountOperations:
+      currentAccountOperations: (
         Array.isArray(parsed.currentAccountOperations) && parsed.currentAccountOperations.length
           ? parsed.currentAccountOperations
-          : defaults.currentAccountOperations,
-      insurerStatementLines:
-        Array.isArray(parsed.insurerStatementLines) && parsed.insurerStatementLines.length
-          ? parsed.insurerStatementLines
-          : defaults.insurerStatementLines,
-      reconciliationDiscrepancies: Array.isArray(parsed.reconciliationDiscrepancies)
-        ? parsed.reconciliationDiscrepancies
-        : defaults.reconciliationDiscrepancies,
-      accountReserves: Array.isArray(parsed.accountReserves)
-        ? parsed.accountReserves
-        : defaults.accountReserves,
-      quarterlyValidations:
-        Array.isArray(parsed.quarterlyValidations) && parsed.quarterlyValidations.length
-          ? parsed.quarterlyValidations
-          : defaults.quarterlyValidations,
-      bordereaux: Array.isArray(parsed.bordereaux)
-        ? parsed.bordereaux
-        : defaults.bordereaux,
+          : defaults.currentAccountOperations
+      ).map((op) => ({
+        ...op,
+        pieceNumber: op.pieceNumber ?? '',
+        date: op.date || formatToday(),
+        label: op.label ?? op.rubrique ?? '',
+        debitFcfa: Number(op.debitFcfa) || 0,
+        creditFcfa: Number(op.creditFcfa) || 0,
+        observations: op.observations ?? '',
+      })),
       insuranceCompanies: resolvedCompanies,
-      insuranceTypes:
-        Array.isArray(parsed.insuranceTypes) && parsed.insuranceTypes.length
-          ? parsed.insuranceTypes
-          : defaults.insuranceTypes,
+      insuranceTypes: resolvedTypes,
     };
   } catch {
     return getDefaultPersistedState();
@@ -395,8 +434,10 @@ export function formatToday(): string {
   return '02/12/2026';
 }
 
-export function formatFcfa(amount: number): string {
-  return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
+export function formatFcfa(amount: number | null | undefined): string {
+  const safe =
+    typeof amount === 'number' && Number.isFinite(amount) ? Math.round(amount) : 0;
+  return `${safe.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
 }
 
 function resolvePageFromPath(pathname: string, isAuthenticated: boolean): PageId {
@@ -429,6 +470,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [navParams, setNavParams] = useState<NavigationParams>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [lastImportRollback, setLastImportRollback] = useState<{
+    batchId: string;
+    summaryLabel: string;
+    snapshot: Pick<
+      PersistedState,
+      'clients' | 'contracts' | 'claims' | 'currentAccounts' | 'activities'
+    >;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -528,11 +577,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addContract: AppContextValue['addContract'] = (data, attachmentName) => {
+    const today = formatToday();
+    const company = canonicalizeCompanyName(data.company);
+    const daysRemaining = computeDaysRemaining(data.endDate, today);
+    const status = resolveContractStatus(data.endDate, 'Actif', 'À relancer', today);
     const newContract: Contract = {
       ...data,
+      company,
       id: `ctr-${Date.now()}`,
-      daysRemaining: 365,
-      status: 'Actif',
+      daysRemaining,
+      status,
       renewalStatus: 'À relancer',
     };
     setState((prev) => {
@@ -547,7 +601,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               relatedRef: data.reference,
               fileType: 'PDF' as const,
               fileSize: '850 Ko',
-              addedAt: formatToday(),
+              addedAt: today,
             },
             ...prev.documents,
           ]
@@ -562,7 +616,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   id: `ch-${Date.now()}`,
                   title: `Contrat ${data.type} ${data.reference} ajouté`,
                   author: `${prev.profile.firstName} ${prev.profile.lastName}`,
-                  date: formatToday(),
+                  date: today,
                 },
                 ...(c.history ?? []),
               ],
@@ -579,7 +633,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           prev.currentAccounts,
           nextContracts,
           prev.insuranceCompanies,
-          formatToday()
+          today
         ),
         documents: nextDocs,
         activities: addActivity(prev, {
@@ -596,10 +650,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateContract: AppContextValue['updateContract'] = (id, data) => {
+    const today = formatToday();
     setState((prev) => {
-      const nextContracts = prev.contracts.map((ct) =>
-        ct.id === id ? { ...ct, ...data } : ct
-      );
+      const nextContracts = prev.contracts.map((ct) => {
+        if (ct.id !== id) return ct;
+        const merged: Contract = {
+          ...ct,
+          ...data,
+          company: data.company !== undefined ? canonicalizeCompanyName(data.company) : ct.company,
+        };
+        const daysRemaining = computeDaysRemaining(merged.endDate, today);
+        const status = resolveContractStatus(
+          merged.endDate,
+          data.status !== undefined ? data.status : merged.status,
+          merged.renewalStatus,
+          today
+        );
+        return {
+          ...merged,
+          daysRemaining,
+          status,
+        };
+      });
       return {
         ...prev,
         contracts: nextContracts,
@@ -607,7 +679,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           prev.currentAccounts,
           nextContracts,
           prev.insuranceCompanies,
-          formatToday()
+          today
         ),
       };
     });
@@ -617,13 +689,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     id,
     status = 'Relancé'
   ) => {
+    const today = formatToday();
     setState((prev) => {
       const target = prev.contracts.find((ct) => ct.id === id);
       const client = target ? prev.clients.find((c) => c.id === target.clientId) : undefined;
       return {
         ...prev,
         contracts: prev.contracts.map((ct) =>
-          ct.id === id ? { ...ct, renewalStatus: status } : ct
+          ct.id === id
+            ? {
+                ...ct,
+                renewalStatus: status,
+                status: resolveContractStatus(ct.endDate, ct.status, status, today),
+              }
+            : ct
         ),
         activities: target
           ? addActivity(prev, {
@@ -1037,692 +1116,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return rectifyingOp;
   };
 
-  const updateDiscrepancy: AppContextValue['updateDiscrepancy'] = (id, patch) => {
-    setState((prev) => {
-      const target = prev.reconciliationDiscrepancies.find((d) => d.id === id);
-      const nextDiscrepancies = prev.reconciliationDiscrepancies.map((d) =>
-        d.id === id ? { ...d, ...patch } : d
-      );
-      if (!target) {
-        return { ...prev, reconciliationDiscrepancies: nextDiscrepancies };
-      }
-
-      const unresolvedCount = nextDiscrepancies.filter(
-        (d) => d.accountId === target.accountId && !d.resolved
-      ).length;
-      const openReservesCount = prev.accountReserves.filter(
-        (r) => r.accountId === target.accountId && r.status !== 'Résolue'
-      ).length;
-
-      const nextAccounts = prev.currentAccounts.map((acc) => {
-        if (acc.id !== target.accountId) return acc;
-        if (unresolvedCount === 0 && openReservesCount === 0) {
-          return {
-            ...acc,
-            lastUpdated: formatToday(),
-            reconciliationStatus: 'Rapproché' as const,
-            status: acc.status === 'Validé' ? ('Validé' as const) : ('À jour' as const),
-          };
-        }
-        if (unresolvedCount > 0) {
-          return {
-            ...acc,
-            lastUpdated: formatToday(),
-            reconciliationStatus: 'Écart à examiner' as const,
-            status: 'Écart constaté' as const,
-          };
-        }
-        return { ...acc, lastUpdated: formatToday() };
-      });
-
-      return {
-        ...prev,
-        currentAccounts: nextAccounts,
-        reconciliationDiscrepancies: nextDiscrepancies,
-      };
-    });
-  };
-
-  const addDiscrepancy: AppContextValue['addDiscrepancy'] = (data) => {
-    const newDisc: ReconciliationDiscrepancy = {
-      ...data,
-      id: `disc-${Date.now()}`,
-    };
-    setState((prev) => ({
-      ...prev,
-      reconciliationDiscrepancies: [newDisc, ...prev.reconciliationDiscrepancies],
-      currentAccounts: prev.currentAccounts.map((acc) =>
-        acc.id === data.accountId
-          ? {
-              ...acc,
-              lastUpdated: formatToday(),
-              reconciliationStatus: 'Écart à examiner' as const,
-              status: 'Écart constaté' as const,
-            }
-          : acc
-      ),
-    }));
-    return newDisc;
-  };
-
-  const updateStatementLine: AppContextValue['updateStatementLine'] = (id, patch) => {
-    setState((prev) => ({
-      ...prev,
-      insurerStatementLines: prev.insurerStatementLines.map((line) =>
-        line.id === id ? { ...line, ...patch } : line
-      ),
-    }));
-  };
-
-  const saveAccountReserve: AppContextValue['saveAccountReserve'] = (payload) => {
-    const today = formatToday();
-    if (payload.id) {
-      let updated: AccountReserve | null = null;
-      setState((prev) => {
-        const nextReserves = prev.accountReserves.map((res) => {
-          if (res.id !== payload.id) return res;
-          updated = {
-            ...res,
-            ...payload,
-            id: res.id,
-            createdAt: res.createdAt,
-            updatedAt: today,
-          };
-          return updated;
-        });
-        return {
-          ...prev,
-          accountReserves: nextReserves,
-          currentAccounts: prev.currentAccounts.map((acc) =>
-            acc.id === payload.accountId ? { ...acc, lastUpdated: today } : acc
-          ),
-        };
-      });
-      return (
-        updated ?? {
-          ...payload,
-          id: payload.id,
-          createdAt: today,
-          updatedAt: today,
-        }
-      );
-    }
-
-    const created: AccountReserve = {
-      ...payload,
-      id: `res-${Date.now()}`,
-      createdAt: today,
-      updatedAt: today,
-    };
-    setState((prev) => ({
-      ...prev,
-      accountReserves: [created, ...prev.accountReserves],
-      currentAccounts: prev.currentAccounts.map((acc) =>
-        acc.id === payload.accountId ? { ...acc, lastUpdated: today } : acc
-      ),
-    }));
-    return created;
-  };
-
-  const saveQuarterlyValidation: AppContextValue['saveQuarterlyValidation'] = (payload) => {
-    setState((prev) => {
-      const exists = prev.quarterlyValidations.some((v) => v.id === payload.id);
-      const nextValidations = exists
-        ? prev.quarterlyValidations.map((v) => (v.id === payload.id ? payload : v))
-        : [payload, ...prev.quarterlyValidations];
-
-      const unresolvedDisc = prev.reconciliationDiscrepancies.some(
-        (d) => d.accountId === payload.accountId && !d.resolved
-      );
-
-      const nextAccounts = prev.currentAccounts.map((acc) => {
-        if (acc.id !== payload.accountId) return acc;
-        let nextStatus = acc.status;
-        if (payload.status === 'Validé contradictoirement') {
-          nextStatus = 'Validé';
-        } else if (payload.status === 'Validé avec réserves') {
-          nextStatus = 'À jour';
-        } else if (
-          payload.status === 'Transmis à la compagnie' ||
-          payload.status === 'En attente de validation'
-        ) {
-          nextStatus = unresolvedDisc ? 'Écart constaté' : 'En attente de validation';
-        }
-        return {
-          ...acc,
-          lastUpdated: formatToday(),
-          companyRepresentative: payload.companyRepresentative || acc.companyRepresentative,
-          status: nextStatus,
-        };
-      });
-
-      return {
-        ...prev,
-        quarterlyValidations: nextValidations,
-        currentAccounts: nextAccounts,
-        activities: addActivity(prev, {
-          icon: 'description',
-          tone: 'success',
-          title: `Validation ${payload.quarter} · ${payload.company} (${payload.status})`,
-          meta: `Par ${prev.profile.firstName} ${prev.profile.lastName} · Aujourd'hui`,
-        }),
-      };
-    });
-  };
-
-  const updateAccountClosingDate: AppContextValue['updateAccountClosingDate'] = (
-    accountId,
-    closingDate
-  ) => {
-    setState((prev) => ({
-      ...prev,
-      currentAccounts: prev.currentAccounts.map((acc) =>
-        acc.id === accountId ? { ...acc, closingDate } : acc
-      ),
-    }));
-  };
-
-  const computeDistinctPeriodLabels = (
-    lines: BordereauLine[],
-    periodLabel: string,
-    periodStart: string,
-    periodEnd: string,
-    hasAttachedAccount: boolean
-  ): { contractPeriodLabel?: string; accountingPeriodLabel?: string } => {
-    const outsideMonths = new Set<string>();
-    for (const line of lines) {
-      if (line.contractDate && !isDateInPeriod(line.contractDate, periodStart, periodEnd)) {
-        outsideMonths.add(line.contractDate.slice(3));
-      }
-      for (const item of line.contractBreakdown) {
-        if (item.contractDate && !isDateInPeriod(item.contractDate, periodStart, periodEnd)) {
-          outsideMonths.add(item.contractDate.slice(3));
-        }
-      }
-    }
-    if (outsideMonths.size > 0) {
-      return {
-        contractPeriodLabel: `${periodLabel} (inclut contrats ${Array.from(outsideMonths).join(', ')})`,
-        accountingPeriodLabel: periodLabel,
-      };
-    }
-    return {
-      contractPeriodLabel: periodLabel,
-      accountingPeriodLabel: hasAttachedAccount ? periodLabel : undefined,
-    };
-  };
-
-  const generateProvisionalBordereau: AppContextValue['generateProvisionalBordereau'] = (
-    payload
-  ) => {
-    const author = `${state.profile.firstName} ${state.profile.lastName}`;
-    const today = formatToday();
-    const preview = previewBordereauGeneration({
-      companyKey: payload.companyKey,
-      category: payload.category,
-      periodLabel: payload.periodLabel,
-      periodStart: payload.periodStart,
-      periodEnd: payload.periodEnd,
-      dateReferenceRule: payload.dateReferenceRule,
-      nature: 'Principal',
-      contracts: state.contracts,
-      clients: state.clients,
-      claims: state.claims,
-      currentAccounts: state.currentAccounts,
-      currentAccountOperations: state.currentAccountOperations,
-      existingBordereaux: state.bordereaux,
-      accountReserves: state.accountReserves,
-    });
-
-    if (preview.existingProvisionalForScope) {
-      const existing = preview.existingProvisionalForScope;
-      const refreshed = previewBordereauGeneration({
-        companyKey: payload.companyKey,
-        category: payload.category,
-        periodLabel: payload.periodLabel,
-        periodStart: payload.periodStart,
-        periodEnd: payload.periodEnd,
-        dateReferenceRule: payload.dateReferenceRule,
-        nature: existing.nature,
-        excludeBordereauId: existing.id,
-        contracts: state.contracts,
-        clients: state.clients,
-        claims: state.claims,
-        currentAccounts: state.currentAccounts,
-        currentAccountOperations: state.currentAccountOperations,
-        existingBordereaux: state.bordereaux,
-        accountReserves: state.accountReserves,
-      });
-
-      const periodLabels = computeDistinctPeriodLabels(
-        refreshed.lines,
-        payload.periodLabel,
-        payload.periodStart,
-        payload.periodEnd,
-        refreshed.hasAttachedCurrentAccount
-      );
-
-      const updated: Bordereau = {
-        ...existing,
-        accountId: refreshed.accountId,
-        hasAttachedCurrentAccount: refreshed.hasAttachedCurrentAccount,
-        dateReferenceRule:
-          payload.category === 'Règlements' ? 'operationDate' : payload.dateReferenceRule,
-        contractPeriodLabel: periodLabels.contractPeriodLabel,
-        accountingPeriodLabel: periodLabels.accountingPeriodLabel,
-        lines: refreshed.lines,
-        totals: refreshed.totals,
-        anomalies: refreshed.anomalies,
-        ventilationGaps: refreshed.ventilationGaps,
-        reservesSummary: refreshed.reservesSummary,
-        alreadyAssignedItems: refreshed.alreadyAssignedItems,
-        updatedAt: today,
-        observations: payload.observations?.trim() || existing.observations,
-      };
-
-      setState((prev) => ({
-        ...prev,
-        bordereaux: prev.bordereaux.map((b) => (b.id === existing.id ? updated : b)),
-      }));
-
-      return { bordereau: updated, reusedExisting: true };
-    }
-
-    const reference = generateNextBordereauReference(
-      state.bordereaux,
-      payload.category,
-      payload.companyKey,
-      payload.periodStart,
-      'Principal'
-    );
-    const companyInfo = getCanonicalCompanyInfo(payload.companyKey);
-    const periodLabels = computeDistinctPeriodLabels(
-      preview.lines,
-      payload.periodLabel,
-      payload.periodStart,
-      payload.periodEnd,
-      preview.hasAttachedCurrentAccount
-    );
-
-    const created: Bordereau = {
-      id: `brd-${Date.now()}`,
-      reference,
-      category: payload.category,
-      nature: 'Principal',
-      status: 'Provisoire',
-      companyKey: payload.companyKey,
-      companyLabel: companyInfo.displayName,
-      accountId: preview.accountId,
-      hasAttachedCurrentAccount: preview.hasAttachedCurrentAccount,
-      periodLabel: payload.periodLabel,
-      periodStart: payload.periodStart,
-      periodEnd: payload.periodEnd,
-      contractPeriodLabel: periodLabels.contractPeriodLabel,
-      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
-      dateReferenceRule:
-        payload.category === 'Règlements' ? 'operationDate' : payload.dateReferenceRule,
-      lines: preview.lines,
-      totals: preview.totals,
-      anomalies: preview.anomalies,
-      ventilationGaps: preview.ventilationGaps,
-      reservesSummary: preview.reservesSummary,
-      alreadyAssignedItems: preview.alreadyAssignedItems,
-      createdAt: today,
-      createdBy: author,
-      updatedAt: today,
-      observations: payload.observations?.trim() || '',
-    };
-
-    setState((prev) => ({
-      ...prev,
-      bordereaux: [created, ...prev.bordereaux],
-      activities: addActivity(prev, {
-        icon: 'description',
-        tone: 'info',
-        title: `Bordereau provisoire généré : ${created.reference}`,
-        meta: `${created.companyLabel} · ${created.category} · Par ${author}`,
-      }),
-    }));
-
-    return { bordereau: created, reusedExisting: false };
-  };
-
-  const refreshProvisionalBordereau: AppContextValue['refreshProvisionalBordereau'] = (
-    bordereauId
-  ) => {
-    const target = state.bordereaux.find((b) => b.id === bordereauId);
-    if (!target || target.status !== 'Provisoire') return null;
-
-    const rule: ContractDateReferenceRule =
-      target.dateReferenceRule === 'startDate' ? 'startDate' : 'subscriptionDate';
-
-    const refreshed = previewBordereauGeneration({
-      companyKey: target.companyKey,
-      category: target.category,
-      periodLabel: target.periodLabel,
-      periodStart: target.periodStart,
-      periodEnd: target.periodEnd,
-      dateReferenceRule: rule,
-      nature: target.nature,
-      parentBordereauId: target.parentBordereauId,
-      rectifiesBordereauId: target.rectifiesBordereauId,
-      excludeBordereauId: target.id,
-      contracts: state.contracts,
-      clients: state.clients,
-      claims: state.claims,
-      currentAccounts: state.currentAccounts,
-      currentAccountOperations: state.currentAccountOperations,
-      existingBordereaux: state.bordereaux,
-      accountReserves: state.accountReserves,
-    });
-
-    const periodLabels = computeDistinctPeriodLabels(
-      refreshed.lines,
-      target.periodLabel,
-      target.periodStart,
-      target.periodEnd,
-      refreshed.hasAttachedCurrentAccount
-    );
-
-    const updated: Bordereau = {
-      ...target,
-      accountId: refreshed.accountId,
-      hasAttachedCurrentAccount: refreshed.hasAttachedCurrentAccount,
-      contractPeriodLabel: periodLabels.contractPeriodLabel,
-      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
-      lines: refreshed.lines,
-      totals: refreshed.totals,
-      anomalies: refreshed.anomalies,
-      ventilationGaps: refreshed.ventilationGaps,
-      reservesSummary: refreshed.reservesSummary,
-      alreadyAssignedItems: refreshed.alreadyAssignedItems,
-      updatedAt: formatToday(),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      bordereaux: prev.bordereaux.map((b) => (b.id === target.id ? updated : b)),
-    }));
-
-    return updated;
-  };
-
-  const validateBordereau: AppContextValue['validateBordereau'] = (bordereauId) => {
-    const target = state.bordereaux.find((b) => b.id === bordereauId);
-    if (!target || target.status !== 'Provisoire') return null;
-
-    const author = `${state.profile.firstName} ${state.profile.lastName}`;
-    const today = formatToday();
-    const snapshot = JSON.parse(
-      JSON.stringify({
-        lines: target.lines,
-        totals: target.totals,
-        anomalies: target.anomalies,
-        ventilationGaps: target.ventilationGaps,
-        reservesSummary: target.reservesSummary,
-        capturedAt: today,
-        capturedBy: author,
-      })
-    );
-
-    const validated: Bordereau = {
-      ...target,
-      status: 'Validé',
-      validatedSnapshot: snapshot,
-      validatedAt: today,
-      validatedBy: author,
-      updatedAt: today,
-    };
-
-    // Ne jamais créer d'opération comptable dans currentAccountOperations lors de la validation
-    setState((prev) => ({
-      ...prev,
-      bordereaux: prev.bordereaux.map((b) => (b.id === target.id ? validated : b)),
-      activities: addActivity(prev, {
-        icon: 'description',
-        tone: 'success',
-        title: `Bordereau validé : ${validated.reference}`,
-        meta: `${validated.companyLabel} · ${validated.category} · Par ${author}`,
-      }),
-    }));
-
-    return validated;
-  };
-
-  const cancelProvisionalBordereau: AppContextValue['cancelProvisionalBordereau'] = (
-    bordereauId,
-    reason
-  ) => {
-    const target = state.bordereaux.find((b) => b.id === bordereauId);
-    if (!target || target.status !== 'Provisoire') return null;
-
-    const author = `${state.profile.firstName} ${state.profile.lastName}`;
-    const today = formatToday();
-    const cancelled: Bordereau = {
-      ...target,
-      status: 'Annulé',
-      cancelledAt: today,
-      cancelledBy: author,
-      cancellationReason: reason.trim() || 'Annulation manuelle du bordereau provisoire',
-      updatedAt: today,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      bordereaux: prev.bordereaux.map((b) => (b.id === target.id ? cancelled : b)),
-      activities: addActivity(prev, {
-        icon: 'sync',
-        tone: 'warning',
-        title: `Bordereau provisoire annulé : ${cancelled.reference}`,
-        meta: `Sources libérées · Par ${author}`,
-      }),
-    }));
-
-    return cancelled;
-  };
-
-  const createComplementaryBordereau: AppContextValue['createComplementaryBordereau'] = (
-    parentBordereauId,
-    dateReferenceRule
-  ) => {
-    const parent = state.bordereaux.find((b) => b.id === parentBordereauId);
-    if (!parent || parent.status !== 'Validé') return null;
-
-    const author = `${state.profile.firstName} ${state.profile.lastName}`;
-    const today = formatToday();
-    const rule: ContractDateReferenceRule =
-      dateReferenceRule ??
-      (parent.dateReferenceRule === 'startDate' ? 'startDate' : 'subscriptionDate');
-
-    const preview = previewBordereauGeneration({
-      companyKey: parent.companyKey,
-      category: parent.category,
-      periodLabel: parent.periodLabel,
-      periodStart: parent.periodStart,
-      periodEnd: parent.periodEnd,
-      dateReferenceRule: rule,
-      nature: 'Complémentaire',
-      parentBordereauId: parent.id,
-      contracts: state.contracts,
-      clients: state.clients,
-      claims: state.claims,
-      currentAccounts: state.currentAccounts,
-      currentAccountOperations: state.currentAccountOperations,
-      existingBordereaux: state.bordereaux,
-      accountReserves: state.accountReserves,
-    });
-
-    const reference = generateNextBordereauReference(
-      state.bordereaux,
-      parent.category,
-      parent.companyKey,
-      parent.periodStart,
-      'Complémentaire',
-      parent.reference
-    );
-
-    const periodLabels = computeDistinctPeriodLabels(
-      preview.lines,
-      parent.periodLabel,
-      parent.periodStart,
-      parent.periodEnd,
-      preview.hasAttachedCurrentAccount
-    );
-
-    const created: Bordereau = {
-      id: `brd-comp-${Date.now()}`,
-      reference,
-      category: parent.category,
-      nature: 'Complémentaire',
-      status: 'Provisoire',
-      companyKey: parent.companyKey,
-      companyLabel: parent.companyLabel,
-      accountId: preview.accountId,
-      hasAttachedCurrentAccount: preview.hasAttachedCurrentAccount,
-      periodLabel: parent.periodLabel,
-      periodStart: parent.periodStart,
-      periodEnd: parent.periodEnd,
-      contractPeriodLabel: periodLabels.contractPeriodLabel,
-      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
-      dateReferenceRule:
-        parent.category === 'Règlements' ? 'operationDate' : rule,
-      parentBordereauId: parent.id,
-      parentBordereauRef: parent.reference,
-      lines: preview.lines,
-      totals: preview.totals,
-      anomalies: preview.anomalies,
-      ventilationGaps: preview.ventilationGaps,
-      reservesSummary: preview.reservesSummary,
-      alreadyAssignedItems: preview.alreadyAssignedItems,
-      createdAt: today,
-      createdBy: author,
-      updatedAt: today,
-      observations: `Bordereau complémentaire rattaché à ${parent.reference}`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      bordereaux: [created, ...prev.bordereaux],
-      activities: addActivity(prev, {
-        icon: 'description',
-        tone: 'info',
-        title: `Bordereau complémentaire créé : ${created.reference}`,
-        meta: `Complète ${parent.reference} · Par ${author}`,
-      }),
-    }));
-
-    return created;
-  };
-
-  const createRectifyingBordereau: AppContextValue['createRectifyingBordereau'] = (
-    targetBordereauId,
-    rectificationReason,
-    dateReferenceRule
-  ) => {
-    const target = state.bordereaux.find((b) => b.id === targetBordereauId);
-    if (!target || target.status !== 'Validé') return null;
-
-    const author = `${state.profile.firstName} ${state.profile.lastName}`;
-    const today = formatToday();
-    const rule: ContractDateReferenceRule =
-      dateReferenceRule ??
-      (target.dateReferenceRule === 'startDate' ? 'startDate' : 'subscriptionDate');
-
-    const preview = previewBordereauGeneration({
-      companyKey: target.companyKey,
-      category: target.category,
-      periodLabel: target.periodLabel,
-      periodStart: target.periodStart,
-      periodEnd: target.periodEnd,
-      dateReferenceRule: rule,
-      nature: 'Rectificatif',
-      rectifiesBordereauId: target.id,
-      contracts: state.contracts,
-      clients: state.clients,
-      claims: state.claims,
-      currentAccounts: state.currentAccounts,
-      currentAccountOperations: state.currentAccountOperations,
-      existingBordereaux: state.bordereaux,
-      accountReserves: state.accountReserves,
-    });
-
-    const reference = generateNextBordereauReference(
-      state.bordereaux,
-      target.category,
-      target.companyKey,
-      target.periodStart,
-      'Rectificatif',
-      target.reference
-    );
-
-    const periodLabels = computeDistinctPeriodLabels(
-      preview.lines,
-      target.periodLabel,
-      target.periodStart,
-      target.periodEnd,
-      preview.hasAttachedCurrentAccount
-    );
-
-    const created: Bordereau = {
-      id: `brd-rect-${Date.now()}`,
-      reference,
-      category: target.category,
-      nature: 'Rectificatif',
-      status: 'Provisoire',
-      companyKey: target.companyKey,
-      companyLabel: target.companyLabel,
-      accountId: preview.accountId,
-      hasAttachedCurrentAccount: preview.hasAttachedCurrentAccount,
-      periodLabel: target.periodLabel,
-      periodStart: target.periodStart,
-      periodEnd: target.periodEnd,
-      contractPeriodLabel: periodLabels.contractPeriodLabel,
-      accountingPeriodLabel: periodLabels.accountingPeriodLabel,
-      dateReferenceRule:
-        target.category === 'Règlements' ? 'operationDate' : rule,
-      rectifiesBordereauId: target.id,
-      rectifiesBordereauRef: target.reference,
-      rectificationReason: rectificationReason.trim() || `Rectification de ${target.reference}`,
-      lines: preview.lines,
-      totals: preview.totals,
-      anomalies: preview.anomalies,
-      ventilationGaps: preview.ventilationGaps,
-      reservesSummary: preview.reservesSummary,
-      alreadyAssignedItems: preview.alreadyAssignedItems,
-      createdAt: today,
-      createdBy: author,
-      updatedAt: today,
-      observations: rectificationReason.trim() || `Rectificatif de ${target.reference}`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      bordereaux: [created, ...prev.bordereaux],
-      activities: addActivity(prev, {
-        icon: 'sync',
-        tone: 'info',
-        title: `Bordereau rectificatif créé : ${created.reference}`,
-        meta: `Rectifie ${target.reference} · Par ${author}`,
-      }),
-    }));
-
-    return created;
-  };
-
-  const updateBordereauObservations: AppContextValue['updateBordereauObservations'] = (
-    bordereauId,
-    observations
-  ) => {
-    setState((prev) => ({
-      ...prev,
-      bordereaux: prev.bordereaux.map((b) =>
-        b.id === bordereauId && b.status === 'Provisoire'
-          ? { ...b, observations, updatedAt: formatToday() }
-          : b
-      ),
-    }));
-  };
-
   const addInsuranceCompany: AppContextValue['addInsuranceCompany'] = (payload) => {
     const cleanName = payload.name.trim();
     const cleanCode = payload.code.trim().toUpperCase();
@@ -1793,6 +1186,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
 
+    const oldNameLower = existing.name.trim().toLowerCase();
+    const renamed = nextName !== existing.name;
+
     setState((prev) => ({
       ...prev,
       insuranceCompanies: prev.insuranceCompanies.map((c) =>
@@ -1811,6 +1207,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       insuranceTypes: prev.insuranceTypes.map((t) =>
         t.companyId === id ? { ...t, companyName: nextName } : t
       ),
+      contracts: renamed
+        ? prev.contracts.map((ct) =>
+            ct.company.trim().toLowerCase() === oldNameLower
+              ? { ...ct, company: nextName }
+              : ct
+          )
+        : prev.contracts,
+      claims: renamed
+        ? prev.claims.map((cl) =>
+            cl.company.trim().toLowerCase() === oldNameLower
+              ? { ...cl, company: nextName }
+              : cl
+          )
+        : prev.claims,
+      currentAccounts: renamed
+        ? prev.currentAccounts.map((acc) =>
+            acc.company.trim().toLowerCase() === oldNameLower
+              ? { ...acc, company: nextName }
+              : acc
+          )
+        : prev.currentAccounts,
     }));
 
     return { ok: true };
@@ -1901,6 +1318,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? state.insuranceCompanies.find((c) => c.id === nextCompanyId)
       : undefined;
 
+    const oldTypeLower = existing.name.trim().toLowerCase();
+    const typeRenamed = nextName !== existing.name;
+
     setState((prev) => ({
       ...prev,
       insuranceTypes: prev.insuranceTypes.map((t) =>
@@ -1914,6 +1334,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           : t
       ),
+      contracts: typeRenamed
+        ? prev.contracts.map((ct) => {
+            if (ct.type.trim().toLowerCase() !== oldTypeLower) return ct;
+            if (
+              existing.companyId !== null &&
+              attachedCompany &&
+              ct.company.trim().toLowerCase() !== attachedCompany.name.trim().toLowerCase()
+            ) {
+              return ct;
+            }
+            return { ...ct, type: nextName };
+          })
+        : prev.contracts,
     }));
 
     return { ok: true };
@@ -1969,7 +1402,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       year,
       closingDate: `31/12/${year}`,
       status: 'À jour',
-      reconciliationStatus: 'Rapproché',
       lastUpdated: formatToday(),
       statementReceivedDate: '—',
       companyRepresentative: payload.companyRepresentative?.trim() || 'Interlocuteur compagnie',
@@ -1987,6 +1419,384 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
     return { ok: true, account: created };
+  };
+
+  const commitExcelImportBatch: AppContextValue['commitExcelImportBatch'] = ({
+    entity,
+    fileName,
+    items,
+    skippedCount,
+  }) => {
+    const today = formatToday();
+    const now = Date.now();
+    const batchId = `imp-${now}`;
+    const author = `${state.profile.firstName} ${state.profile.lastName}`;
+
+    const snapshot = {
+      clients: state.clients,
+      contracts: state.contracts,
+      claims: state.claims,
+      currentAccounts: state.currentAccounts,
+      activities: state.activities,
+    };
+
+    let createdCount = 0;
+    let updatedCount = 0;
+    let autoCreatedClientsCount = 0;
+    let accountsCreatedCount = 0;
+    let incompleteContractsCount = 0;
+
+    if (entity === 'clients') {
+      const clientItems = items as NormalizedClientImport[];
+      const newClients: Client[] = [];
+      const updatesById = new Map<string, NormalizedClientImport>();
+
+      clientItems.forEach((item, idx) => {
+        if (item.mode === 'update' && item.targetClientId) {
+          updatesById.set(item.targetClientId, item);
+          updatedCount += 1;
+        } else {
+          createdCount += 1;
+          newClients.push({
+            ...item.client,
+            id: `cli-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            history: [
+              {
+                id: `ch-${now}-${idx}`,
+                title: `Importé depuis Excel (${fileName})`,
+                author,
+                date: today,
+              },
+            ],
+          });
+        }
+      });
+
+      const updatedExisting = state.clients.map((c) => {
+        const patch = updatesById.get(c.id);
+        if (!patch) return c;
+        return {
+          ...c,
+          name: patch.client.name || c.name,
+          phone: patch.client.phone || c.phone,
+          type: patch.client.type,
+          email: patch.client.email || c.email,
+          address: patch.client.address || c.address,
+          notes: patch.client.notes || c.notes,
+          history: [
+            {
+              id: `ch-${now}-${c.id}`,
+              title: `Fiche mise à jour par import Excel (${fileName})`,
+              author,
+              date: today,
+            },
+            ...(c.history ?? []),
+          ],
+        };
+      });
+
+      const nextClients = [...newClients, ...updatedExisting];
+      const summaryLabel = `${createdCount} client(s) créé(s), ${updatedCount} mis à jour (${fileName})`;
+
+      setLastImportRollback({ batchId, summaryLabel, snapshot });
+      setState((prev) => ({
+        ...prev,
+        clients: nextClients,
+        activities: addActivity(prev, {
+          icon: 'person_add',
+          tone: 'primary',
+          title: `Import Excel Clients : ${createdCount} créé(s), ${updatedCount} mis à jour`,
+          meta: `Fichier ${fileName} · Par ${author}`,
+        }),
+      }));
+
+      return {
+        batchId,
+        entity,
+        fileName,
+        createdCount,
+        updatedCount,
+        autoCreatedClientsCount: 0,
+        accountsCreatedCount: 0,
+        skippedCount,
+        incompleteContractsCount: 0,
+        timestamp: today,
+      };
+    }
+
+    if (entity === 'contracts') {
+      const contractItems = items as NormalizedContractImport[];
+      const autoClientMap = new Map<string, Client>();
+      const newContracts: Contract[] = [];
+      const contractUpdatesById = new Map<string, Contract>();
+
+      contractItems.forEach((item, idx) => {
+        let resolvedClientId = item.contract.clientId;
+        if (resolvedClientId.startsWith('pending:')) {
+          const normKey = resolvedClientId.slice('pending:'.length);
+          let createdCli = autoClientMap.get(normKey);
+          if (!createdCli && item.autoCreateClient) {
+            createdCli = {
+              ...item.autoCreateClient,
+              id: `cli-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              history: [
+                {
+                  id: `ch-${now}-cli-${idx}`,
+                  title: `Créé automatiquement lors de l’import contrats (${fileName})`,
+                  author,
+                  date: today,
+                },
+              ],
+            };
+            autoClientMap.set(normKey, createdCli);
+            autoCreatedClientsCount += 1;
+          }
+          if (createdCli) {
+            resolvedClientId = createdCli.id;
+          }
+        }
+
+        const company = canonicalizeCompanyName(item.contract.company);
+        const daysRemaining = computeDaysRemaining(item.contract.endDate, today);
+        const status = resolveContractStatus(item.contract.endDate, 'Actif', 'À relancer', today);
+
+        if (!item.contract.financialVerified) {
+          incompleteContractsCount += 1;
+        }
+
+        if (item.mode === 'update' && item.targetContractId) {
+          const existing = state.contracts.find((ct) => ct.id === item.targetContractId);
+          if (existing) {
+            contractUpdatesById.set(existing.id, {
+              ...existing,
+              ...item.contract,
+              clientId: resolvedClientId.startsWith('pending:')
+                ? existing.clientId
+                : resolvedClientId,
+              company,
+              daysRemaining,
+              status: resolveContractStatus(
+                item.contract.endDate,
+                existing.status,
+                existing.renewalStatus,
+                today
+              ),
+            });
+            updatedCount += 1;
+          }
+        } else {
+          createdCount += 1;
+          newContracts.push({
+            ...item.contract,
+            id: `ctr-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            clientId: resolvedClientId,
+            company,
+            daysRemaining,
+            status,
+            renewalStatus: 'À relancer',
+          });
+        }
+      });
+
+      const autoClientsList = Array.from(autoClientMap.values());
+      const nextClients = [...autoClientsList, ...state.clients];
+      const nextContracts = [
+        ...newContracts,
+        ...state.contracts.map((ct) => contractUpdatesById.get(ct.id) ?? ct),
+      ];
+      const nextCurrentAccounts = ensureCurrentAccountsForContracts(
+        state.currentAccounts,
+        nextContracts,
+        state.insuranceCompanies,
+        today
+      );
+      accountsCreatedCount = Math.max(
+        0,
+        nextCurrentAccounts.length - state.currentAccounts.length
+      );
+
+      const summaryLabel = `${createdCount} contrat(s) créé(s), ${updatedCount} mis à jour (${fileName})`;
+      setLastImportRollback({ batchId, summaryLabel, snapshot });
+      setState((prev) => ({
+        ...prev,
+        clients: nextClients,
+        contracts: nextContracts,
+        currentAccounts: nextCurrentAccounts,
+        activities: addActivity(prev, {
+          icon: 'description',
+          tone: 'success',
+          title: `Import Excel Contrats : ${createdCount} créé(s), ${updatedCount} mis à jour`,
+          meta: `Fichier ${fileName}${
+            autoCreatedClientsCount > 0 ? ` · ${autoCreatedClientsCount} client(s) créé(s)` : ''
+          }`,
+        }),
+      }));
+
+      return {
+        batchId,
+        entity,
+        fileName,
+        createdCount,
+        updatedCount,
+        autoCreatedClientsCount,
+        accountsCreatedCount,
+        skippedCount,
+        incompleteContractsCount,
+        timestamp: today,
+      };
+    }
+
+    // CLAIMS
+    const claimItems = items as NormalizedClaimImport[];
+    const autoClientMap = new Map<string, Client>();
+    const newClaims: Claim[] = [];
+    const claimUpdatesById = new Map<string, Claim>();
+
+    claimItems.forEach((item, idx) => {
+      let resolvedClientId = item.claim.clientId;
+      if (resolvedClientId.startsWith('pending:')) {
+        const normKey = resolvedClientId.slice('pending:'.length);
+        let createdCli = autoClientMap.get(normKey);
+        if (!createdCli && item.autoCreateClient) {
+          createdCli = {
+            ...item.autoCreateClient,
+            id: `cli-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            history: [
+              {
+                id: `ch-${now}-clmcli-${idx}`,
+                title: `Créé automatiquement lors de l’import sinistres (${fileName})`,
+                author,
+                date: today,
+              },
+            ],
+          };
+          autoClientMap.set(normKey, createdCli);
+          autoCreatedClientsCount += 1;
+        }
+        if (createdCli) {
+          resolvedClientId = createdCli.id;
+        }
+      }
+
+      const company = canonicalizeCompanyName(item.claim.company);
+
+      if (item.mode === 'update' && item.targetClaimId) {
+        const existing = state.claims.find((cl) => cl.id === item.targetClaimId);
+        if (existing) {
+          claimUpdatesById.set(existing.id, {
+            ...existing,
+            clientId: resolvedClientId.startsWith('pending:')
+              ? existing.clientId
+              : resolvedClientId,
+            contractRef: item.claim.contractRef || existing.contractRef,
+            company: company || existing.company,
+            type: item.claim.type,
+            incidentDate: item.claim.incidentDate,
+            declaredDate: item.claim.declaredDate,
+            location: item.claim.location,
+            description: item.claim.description,
+            observations: item.claim.observations || existing.observations,
+            status: item.claim.status,
+            lastUpdated: today,
+            history: [
+              {
+                id: `his-${now}-${idx}`,
+                date: today,
+                author,
+                title: `Mise à jour par import Excel (${fileName})`,
+                detail: `Statut importé : ${item.claim.status}`,
+              },
+              ...existing.history,
+            ],
+          });
+          updatedCount += 1;
+        }
+      } else {
+        createdCount += 1;
+        newClaims.push({
+          id: `clm-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          reference: item.claim.reference,
+          clientId: resolvedClientId,
+          contractRef: item.claim.contractRef,
+          company,
+          type: item.claim.type,
+          incidentDate: item.claim.incidentDate,
+          declaredDate: item.claim.declaredDate,
+          location: item.claim.location,
+          description: item.claim.description,
+          observations: item.claim.observations,
+          status: item.claim.status,
+          lastUpdated: today,
+          nextRelanceDate: item.claim.nextRelanceDate,
+          lastExchange: item.claim.initialComment,
+          history: [
+            {
+              id: `his-${now}-${idx}`,
+              date: today,
+              author,
+              title: `Dossier importé (${item.claim.status})`,
+              detail: `Import Excel : ${fileName}`,
+            },
+          ],
+        });
+      }
+    });
+
+    const nextClients = [...Array.from(autoClientMap.values()), ...state.clients];
+    const nextClaims = [
+      ...newClaims,
+      ...state.claims.map((cl) => claimUpdatesById.get(cl.id) ?? cl),
+    ];
+
+    const summaryLabel = `${createdCount} sinistre(s) créé(s), ${updatedCount} mis à jour (${fileName})`;
+    setLastImportRollback({ batchId, summaryLabel, snapshot });
+    setState((prev) => ({
+      ...prev,
+      clients: nextClients,
+      claims: nextClaims,
+      activities: addActivity(prev, {
+        icon: 'report_problem',
+        tone: 'warning',
+        title: `Import Excel Sinistres : ${createdCount} créé(s), ${updatedCount} mis à jour`,
+        meta: `Fichier ${fileName} · Par ${author}`,
+      }),
+    }));
+
+    return {
+      batchId,
+      entity,
+      fileName,
+      createdCount,
+      updatedCount,
+      autoCreatedClientsCount,
+      accountsCreatedCount: 0,
+      skippedCount,
+      incompleteContractsCount: 0,
+      timestamp: today,
+    };
+  };
+
+  const rollbackLastImportBatch: AppContextValue['rollbackLastImportBatch'] = () => {
+    if (!lastImportRollback) return false;
+    const { snapshot, summaryLabel } = lastImportRollback;
+    setState((prev) => ({
+      ...prev,
+      clients: snapshot.clients,
+      contracts: snapshot.contracts,
+      claims: snapshot.claims,
+      currentAccounts: snapshot.currentAccounts,
+      activities: addActivity(
+        { ...prev, activities: snapshot.activities },
+        {
+          icon: 'sync',
+          tone: 'info',
+          title: `Lot d’import annulé : ${summaryLabel}`,
+          meta: `Restauration de l’état antérieur · Par ${prev.profile.firstName} ${prev.profile.lastName}`,
+        }
+      ),
+    }));
+    setLastImportRollback(null);
+    return true;
   };
 
   return (
@@ -2025,19 +1835,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateAccountOperation,
         deleteAccountOperation,
         rectifyAccountOperation,
-        updateDiscrepancy,
-        addDiscrepancy,
-        updateStatementLine,
-        saveAccountReserve,
-        saveQuarterlyValidation,
-        updateAccountClosingDate,
-        generateProvisionalBordereau,
-        refreshProvisionalBordereau,
-        validateBordereau,
-        cancelProvisionalBordereau,
-        createComplementaryBordereau,
-        createRectifyingBordereau,
-        updateBordereauObservations,
         addInsuranceCompany,
         updateInsuranceCompany,
         toggleInsuranceCompanyActive,
@@ -2045,6 +1842,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateInsuranceType,
         toggleInsuranceTypeActive,
         openCurrentAccountForCompany,
+        lastImportBatchInfo: lastImportRollback
+          ? { batchId: lastImportRollback.batchId, summaryLabel: lastImportRollback.summaryLabel }
+          : null,
+        commitExcelImportBatch,
+        rollbackLastImportBatch,
       }}
     >
       {children}

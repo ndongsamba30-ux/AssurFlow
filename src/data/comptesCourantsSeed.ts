@@ -1,11 +1,4 @@
-import {
-  AccountReserve,
-  CurrentAccount,
-  CurrentAccountOperation,
-  InsurerStatementLine,
-  QuarterlyValidation,
-  ReconciliationDiscrepancy,
-} from '../types';
+import { CurrentAccount, CurrentAccountOperation } from '../types';
 
 export const SEED_CURRENT_ACCOUNTS: CurrentAccount[] = [
   {
@@ -19,14 +12,13 @@ export const SEED_CURRENT_ACCOUNTS: CurrentAccount[] = [
     year: '2026',
     closingDate: '31/12/2026',
     status: 'À jour',
-    reconciliationStatus: 'Rapproché',
     lastUpdated: '01/12/2026',
     statementReceivedDate: '01/12/2026',
     companyRepresentative: 'Aïssatou Bâ',
   },
   {
     id: 'cc-axa',
-    company: 'AXA Assurances',
+    company: 'AXA Sénégal',
     accountNumber: 'CC-AXA-2026',
     periodLabel: 'Novembre 2026',
     periodStart: '01/11/2026',
@@ -35,7 +27,6 @@ export const SEED_CURRENT_ACCOUNTS: CurrentAccount[] = [
     year: '2026',
     closingDate: '31/12/2026',
     status: 'À jour',
-    reconciliationStatus: 'Rapproché',
     lastUpdated: '02/12/2026',
     statementReceivedDate: '02/12/2026',
     companyRepresentative: 'Cheikh Diop',
@@ -51,14 +42,13 @@ export const SEED_CURRENT_ACCOUNTS: CurrentAccount[] = [
     year: '2026',
     closingDate: '31/12/2026',
     status: 'À jour',
-    reconciliationStatus: 'Rapproché',
     lastUpdated: '30/11/2026',
     statementReceivedDate: '30/11/2026',
     companyRepresentative: 'Marième Sène',
   },
   {
     id: 'cc-askia',
-    company: 'ASKIA Assurances',
+    company: 'Askia Assurances',
     accountNumber: 'CC-ASKIA-2026',
     periodLabel: 'Novembre 2026',
     periodStart: '01/11/2026',
@@ -67,7 +57,6 @@ export const SEED_CURRENT_ACCOUNTS: CurrentAccount[] = [
     year: '2026',
     closingDate: '31/12/2026',
     status: 'Validé',
-    reconciliationStatus: 'Rapproché',
     lastUpdated: '28/11/2026',
     statementReceivedDate: '28/11/2026',
     companyRepresentative: 'Abdoulaye Kane',
@@ -211,7 +200,7 @@ export const SEED_CURRENT_ACCOUNT_OPERATIONS: CurrentAccountOperation[] = [
     reconciled: true,
   },
 
-  // AXA Assurances (Total Débit: 6 180 000 | Total Crédit: 4 820 000 | Solde: 1 360 000 D - Dû par la compagnie)
+  // AXA Sénégal (Total Débit: 6 180 000 | Total Crédit: 4 820 000 | Solde: 1 360 000 D - Dû par la compagnie)
   {
     id: 'op-axa-1',
     accountId: 'cc-axa',
@@ -376,7 +365,7 @@ export const SEED_CURRENT_ACCOUNT_OPERATIONS: CurrentAccountOperation[] = [
     reconciled: true,
   },
 
-  // ASKIA Assurances (Total Débit: 1 840 000 | Total Crédit: 1 840 000 | Solde: 0 Nul)
+  // Askia Assurances (Total Débit: 1 840 000 | Total Crédit: 1 840 000 | Solde: 0 Nul)
   {
     id: 'op-askia-1',
     accountId: 'cc-askia',
@@ -419,193 +408,5 @@ export const SEED_CURRENT_ACCOUNT_OPERATIONS: CurrentAccountOperation[] = [
     createdBy: 'Moussa Diallo',
     createdAt: '28/11/2026',
     reconciled: true,
-  },
-];
-
-export const SEED_INSURER_STATEMENT_LINES: InsurerStatementLine[] = [
-  // SUNU Assurances (Relevé compagnie: Total Débit 3 210 000 | Total Crédit 9 040 000 | Solde 5 830 000 C)
-  { id: 'st-sunu-1', accountId: 'cc-sunu', rubrique: 'Solde à nouveau', debitFcfa: 0, creditFcfa: 1250000, pointed: true },
-  { id: 'st-sunu-2', accountId: 'cc-sunu', rubrique: 'Ancien retard', debitFcfa: 180000, creditFcfa: 950000, pointed: true },
-  { id: 'st-sunu-3', accountId: 'cc-sunu', rubrique: 'Émissions comptant', debitFcfa: 620000, creditFcfa: 3850000, pointed: true },
-  { id: 'st-sunu-4', accountId: 'cc-sunu', rubrique: 'Émissions à terme', debitFcfa: 340000, creditFcfa: 2100000, pointed: true },
-  { id: 'st-sunu-5', accountId: 'cc-sunu', rubrique: 'Quittances en retour', debitFcfa: 210000, creditFcfa: 40000, pointed: false },
-  { id: 'st-sunu-6', accountId: 'cc-sunu', rubrique: 'Bordereaux des règlements', debitFcfa: 580000, creditFcfa: 340000, pointed: false },
-  { id: 'st-sunu-7', accountId: 'cc-sunu', rubrique: 'Opérations diverses', debitFcfa: 130000, creditFcfa: 60000, pointed: true },
-  { id: 'st-sunu-8', accountId: 'cc-sunu', rubrique: 'Mouvements de fonds', debitFcfa: 1150000, creditFcfa: 0, pointed: true },
-  { id: 'st-sunu-9', accountId: 'cc-sunu', rubrique: 'Nouveaux retards', debitFcfa: 0, creditFcfa: 450000, pointed: true },
-
-  // AXA Assurances (Écart sur Bordereaux des règlements: AXA n'a pas encore crédité 450 000 FCFA)
-  { id: 'st-axa-1', accountId: 'cc-axa', rubrique: 'Solde à nouveau', debitFcfa: 850000, creditFcfa: 0, pointed: true },
-  { id: 'st-axa-2', accountId: 'cc-axa', rubrique: 'Ancien retard', debitFcfa: 320000, creditFcfa: 920000, pointed: true },
-  { id: 'st-axa-3', accountId: 'cc-axa', rubrique: 'Émissions comptant', debitFcfa: 540000, creditFcfa: 2950000, pointed: true },
-  { id: 'st-axa-4', accountId: 'cc-axa', rubrique: 'Émissions à terme', debitFcfa: 210000, creditFcfa: 950000, pointed: true },
-  { id: 'st-axa-5', accountId: 'cc-axa', rubrique: 'Quittances en retour', debitFcfa: 0, creditFcfa: 0, pointed: false },
-  { id: 'st-axa-6', accountId: 'cc-axa', rubrique: 'Bordereaux des règlements', debitFcfa: 1400000, creditFcfa: 0, pointed: false },
-  { id: 'st-axa-7', accountId: 'cc-axa', rubrique: 'Opérations diverses', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-axa-8', accountId: 'cc-axa', rubrique: 'Mouvements de fonds', debitFcfa: 2100000, creditFcfa: 0, pointed: true },
-  { id: 'st-axa-9', accountId: 'cc-axa', rubrique: 'Nouveaux retards', debitFcfa: 0, creditFcfa: 0, pointed: true },
-
-  // NSIA Assurances (Rapproché à l'identique)
-  { id: 'st-nsia-1', accountId: 'cc-nsia', rubrique: 'Solde à nouveau', debitFcfa: 0, creditFcfa: 1120000, pointed: true },
-  { id: 'st-nsia-2', accountId: 'cc-nsia', rubrique: 'Ancien retard', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-nsia-3', accountId: 'cc-nsia', rubrique: 'Émissions comptant', debitFcfa: 680000, creditFcfa: 3420000, pointed: true },
-  { id: 'st-nsia-4', accountId: 'cc-nsia', rubrique: 'Émissions à terme', debitFcfa: 170000, creditFcfa: 1100000, pointed: true },
-  { id: 'st-nsia-5', accountId: 'cc-nsia', rubrique: 'Quittances en retour', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-nsia-6', accountId: 'cc-nsia', rubrique: 'Bordereaux des règlements', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-nsia-7', accountId: 'cc-nsia', rubrique: 'Opérations diverses', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-nsia-8', accountId: 'cc-nsia', rubrique: 'Mouvements de fonds', debitFcfa: 1300000, creditFcfa: 0, pointed: true },
-  { id: 'st-nsia-9', accountId: 'cc-nsia', rubrique: 'Nouveaux retards', debitFcfa: 0, creditFcfa: 0, pointed: true },
-
-  // ASKIA Assurances (Rapproché et validé)
-  { id: 'st-askia-1', accountId: 'cc-askia', rubrique: 'Solde à nouveau', debitFcfa: 0, creditFcfa: 440000, pointed: true },
-  { id: 'st-askia-2', accountId: 'cc-askia', rubrique: 'Ancien retard', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-askia-3', accountId: 'cc-askia', rubrique: 'Émissions comptant', debitFcfa: 240000, creditFcfa: 1400000, pointed: true },
-  { id: 'st-askia-4', accountId: 'cc-askia', rubrique: 'Émissions à terme', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-askia-5', accountId: 'cc-askia', rubrique: 'Quittances en retour', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-askia-6', accountId: 'cc-askia', rubrique: 'Bordereaux des règlements', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-askia-7', accountId: 'cc-askia', rubrique: 'Opérations diverses', debitFcfa: 0, creditFcfa: 0, pointed: true },
-  { id: 'st-askia-8', accountId: 'cc-askia', rubrique: 'Mouvements de fonds', debitFcfa: 1600000, creditFcfa: 0, pointed: true },
-  { id: 'st-askia-9', accountId: 'cc-askia', rubrique: 'Nouveaux retards', debitFcfa: 0, creditFcfa: 0, pointed: true },
-];
-
-export const SEED_RECONCILIATION_DISCREPANCIES: ReconciliationDiscrepancy[] = [
-  {
-    id: 'disc-sunu-1',
-    accountId: 'cc-sunu',
-    pieceNumber: 'QR-2026-031',
-    rubrique: 'Quittances en retour',
-    category: 'Absente du relevé',
-    amountFcfa: 175000,
-    description:
-      'Quittance impayée retournée le 15/11/2026 non encore intégralement comptabilisée sur le relevé SUNU.',
-    comment:
-      'Bordereau de retour transmis par coursier le 16/11/2026 (accusé signé).',
-    resolved: false,
-  },
-  {
-    id: 'disc-sunu-2',
-    accountId: 'cc-sunu',
-    pieceNumber: 'BREG-2026-044',
-    rubrique: 'Bordereaux des règlements',
-    category: 'Montant différent',
-    amountFcfa: 125000,
-    description:
-      'Recours affiché à 340 000 FCFA sur le relevé contre 215 000 FCFA saisis au cabinet.',
-    comment:
-      'En attente de la quittance de recours complémentaire auprès de SUNU.',
-    resolved: false,
-  },
-  {
-    id: 'disc-axa-1',
-    accountId: 'cc-axa',
-    pieceNumber: 'QR-AXA-2026-008',
-    rubrique: 'Quittances en retour',
-    category: 'Absente du relevé',
-    amountFcfa: 310000,
-    description:
-      'Annulation quittance AXA-AUTO-2026-009 (310 000 FCFA) non prise en compte dans le relevé AXA.',
-    comment: 'Relance envoyée au service comptable AXA le 01/12/2026.',
-    resolved: false,
-  },
-  {
-    id: 'disc-axa-2',
-    accountId: 'cc-axa',
-    pieceNumber: 'BREG-AXA-2026-019',
-    rubrique: 'Bordereaux des règlements',
-    category: 'Pièce manquante',
-    amountFcfa: 450000,
-    description:
-      'Avance sinistre SIN-2026-036 comptabilisée à 1 400 000 FCFA par AXA contre 1 850 000 FCFA au cabinet.',
-    comment: 'Copie de la quittance d’indemnisation complémentaire à joindre.',
-    resolved: false,
-  },
-];
-
-export const SEED_ACCOUNT_RESERVES: AccountReserve[] = [
-  {
-    id: 'res-sunu-1',
-    accountId: 'cc-sunu',
-    nature: 'Recours sinistre SIN-2026-034 surévalué de 125 000 FCFA',
-    amountFcfa: 125000,
-    operationRef: 'BREG-2026-044',
-    cabinetComment:
-      "Le cabinet maintient sa réserve jusqu'à réception du détail de ventilation du recours.",
-    companyResponse: '',
-    attachmentName: 'Bordereau_recours_SIN_2026_034.pdf',
-    status: 'Réserve émise',
-    createdAt: '01/12/2026',
-    updatedAt: '01/12/2026',
-  },
-  {
-    id: 'res-axa-1',
-    accountId: 'cc-axa',
-    nature: 'Différentiel remboursement avance sinistre Ousmane Sarr',
-    amountFcfa: 450000,
-    operationRef: 'BREG-AXA-2026-019',
-    cabinetComment:
-      'Réserve conservée en annexe dans l’attente de la validation du décompte final.',
-    companyResponse: 'Vérification en cours au pôle indemnisation AXA.',
-    status: 'En attente de réponse',
-    createdAt: '02/12/2026',
-    updatedAt: '02/12/2026',
-  },
-];
-
-export const SEED_QUARTERLY_VALIDATIONS: QuarterlyValidation[] = [
-  {
-    id: 'val-sunu-t4',
-    accountId: 'cc-sunu',
-    quarter: 'T4 2026',
-    company: 'SUNU Assurances',
-    transmissionDate: '02/12/2026',
-    validationDate: '',
-    cabinetRepresentative: 'Moussa Diallo',
-    companyRepresentative: 'Aïssatou Bâ',
-    status: 'En attente de validation',
-    observations: '',
-    cabinetVisa: true,
-    companyVisa: false,
-  },
-  {
-    id: 'val-axa-t4',
-    accountId: 'cc-axa',
-    quarter: 'T4 2026',
-    company: 'AXA Assurances',
-    transmissionDate: '02/12/2026',
-    validationDate: '',
-    cabinetRepresentative: 'Moussa Diallo',
-    companyRepresentative: 'Cheikh Diop',
-    status: 'En préparation',
-    observations: 'Écarts de 760 000 FCFA à apurer avant clôture trimestrielle.',
-    cabinetVisa: false,
-    companyVisa: false,
-  },
-  {
-    id: 'val-nsia-t4',
-    accountId: 'cc-nsia',
-    quarter: 'T4 2026',
-    company: 'NSIA Assurances',
-    transmissionDate: '30/11/2026',
-    validationDate: '',
-    cabinetRepresentative: 'Moussa Diallo',
-    companyRepresentative: 'Marième Sène',
-    status: 'Transmis à la compagnie',
-    observations: 'Compte rapproché sans écart ; en attente du visa retour NSIA.',
-    cabinetVisa: true,
-    companyVisa: false,
-  },
-  {
-    id: 'val-askia-t4',
-    accountId: 'cc-askia',
-    quarter: 'T4 2026',
-    company: 'ASKIA Assurances',
-    transmissionDate: '27/11/2026',
-    validationDate: '28/11/2026',
-    cabinetRepresentative: 'Moussa Diallo',
-    companyRepresentative: 'Abdoulaye Kane',
-    status: 'Validé contradictoirement',
-    observations: 'Solde apuré (0 FCFA) et validé contradictoirement pour T4 2026.',
-    cabinetVisa: true,
-    companyVisa: true,
   },
 ];

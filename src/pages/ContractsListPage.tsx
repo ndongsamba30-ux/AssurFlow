@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ContractStatusBadge } from '../components/StatusBadge';
 import { formatFcfa, useApp } from '../context/AppContext';
-import { SEED_CONTRACTS } from '../data/seedData';
 import {
   Contract,
   ContractEmissionMode,
@@ -26,6 +25,8 @@ import {
   getCompatibleInsuranceTypes,
   getFilterableCompanyNames,
 } from '../utils/referentials';
+
+const PAGE_SIZE = 15;
 
 export const ContractsListPage: React.FC = () => {
   const {
@@ -81,12 +82,16 @@ export const ContractsListPage: React.FC = () => {
     }
   }, [navParams.contractId, contracts]);
 
-  const delta = contracts.length - SEED_CONTRACTS.length;
-  const totalCount = 330 + delta;
-  const activeCount = 312 + delta;
-  const upcomingCount =
-    14 + contracts.filter((c) => c.daysRemaining >= 0 && c.daysRemaining <= 30).length;
-  const expiredCount = 11 + contracts.filter((c) => c.status === 'Expiré').length;
+  const totalCount = contracts.length;
+  const activeCount = contracts.filter(
+    (c) => c.status === 'Actif' || c.status === 'À renouveler'
+  ).length;
+  const upcomingCount = contracts.filter(
+    (c) => c.status !== 'Suspendu' && c.daysRemaining >= 0 && c.daysRemaining <= 30
+  ).length;
+  const expiredCount = contracts.filter(
+    (c) => c.status === 'Expiré' || c.daysRemaining < 0
+  ).length;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -97,13 +102,21 @@ export const ContractsListPage: React.FC = () => {
         ct.reference.toLowerCase().includes(q) ||
         clientName.includes(q) ||
         ct.company.toLowerCase().includes(q);
-      const matchC = companyFilter === 'all' || ct.company === companyFilter;
+      const matchC =
+        companyFilter === 'all' ||
+        ct.company.trim().toLowerCase() === companyFilter.trim().toLowerCase();
       const matchT = typeFilter === 'all' || ct.type === typeFilter;
       const matchS = statusFilter === 'all' || ct.status === statusFilter;
       const matchP =
         periodFilter === 'all' ||
-        (periodFilter === '30j' && ct.daysRemaining >= 0 && ct.daysRemaining <= 30) ||
-        (periodFilter === '60j' && ct.daysRemaining >= 0 && ct.daysRemaining <= 60) ||
+        (periodFilter === '30j' &&
+          ct.status !== 'Suspendu' &&
+          ct.daysRemaining >= 0 &&
+          ct.daysRemaining <= 30) ||
+        (periodFilter === '60j' &&
+          ct.status !== 'Suspendu' &&
+          ct.daysRemaining >= 0 &&
+          ct.daysRemaining <= 60) ||
         (periodFilter === 'expired' && (ct.status === 'Expiré' || ct.daysRemaining < 0));
       return matchQ && matchC && matchT && matchS && matchP;
     });
@@ -117,12 +130,20 @@ export const ContractsListPage: React.FC = () => {
     getClientName,
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(pageIdx, totalPages);
+  const paginatedContracts = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage]
+  );
+
   const resetFilters = () => {
     setSearch('');
     setCompanyFilter('all');
     setTypeFilter('all');
     setStatusFilter('all');
     setPeriodFilter('all');
+    setPageIdx(1);
   };
 
   const openEdit = (ct: Contract) => {
@@ -342,6 +363,17 @@ export const ContractsListPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-gutter-sm self-start sm:self-auto">
           <button
             type="button"
+            onClick={() => navigate('data-import', { importTarget: 'contracts' })}
+            className="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-2.5 bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded font-label text-label-lg hover:bg-light-surface-container-low transition-colors whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              upload_file
+            </span>
+            <span>Importer Excel</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setExportCompany(companyFilter === 'all' ? 'ALL' : companyFilter);
               setExportType(typeFilter === 'all' ? 'ALL' : typeFilter);
@@ -473,7 +505,10 @@ export const ContractsListPage: React.FC = () => {
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPageIdx(1);
+              }}
               placeholder="Référence ou client..."
               className="w-full pl-9 pr-3 py-2 bg-light-surface border border-light-outline-variant rounded font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -481,7 +516,10 @@ export const ContractsListPage: React.FC = () => {
 
           <select
             value={companyFilter}
-            onChange={(e) => setCompanyFilter(e.target.value as 'all' | InsuranceCompany)}
+            onChange={(e) => {
+              setCompanyFilter(e.target.value as 'all' | InsuranceCompany);
+              setPageIdx(1);
+            }}
             aria-label="Compagnie d'assurance"
             className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary"
           >
@@ -495,7 +533,10 @@ export const ContractsListPage: React.FC = () => {
 
           <select
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as 'all' | ContractType)}
+            onChange={(e) => {
+              setTypeFilter(e.target.value as 'all' | ContractType);
+              setPageIdx(1);
+            }}
             aria-label="Type d'assurance"
             className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary"
           >
@@ -509,7 +550,10 @@ export const ContractsListPage: React.FC = () => {
 
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | ContractStatus)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'all' | ContractStatus);
+              setPageIdx(1);
+            }}
             aria-label="Statut"
             className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary"
           >
@@ -522,9 +566,10 @@ export const ContractsListPage: React.FC = () => {
 
           <select
             value={periodFilter}
-            onChange={(e) =>
-              setPeriodFilter(e.target.value as 'all' | '30j' | '60j' | 'expired')
-            }
+            onChange={(e) => {
+              setPeriodFilter(e.target.value as 'all' | '30j' | '60j' | 'expired');
+              setPageIdx(1);
+            }}
             aria-label="Période d'échéance"
             className="px-3 py-2 bg-light-surface-container-lowest border border-light-outline-variant rounded font-label text-label-md text-light-on-surface focus:border-light-primary"
           >
@@ -579,7 +624,7 @@ export const ContractsListPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
-                {filtered.map((ct) => (
+                {paginatedContracts.map((ct) => (
                   <tr
                     key={ct.id}
                     className="hover:bg-light-surface-container-low transition-colors"
@@ -719,15 +764,15 @@ export const ContractsListPage: React.FC = () => {
         {/* Pagination Footer */}
         <div className="px-gutter-md lg:px-gutter-lg py-3 border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
           <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-            Page {pageIdx} sur 55
+            Page {safePage} sur {totalPages}
           </span>
           <div className="inline-flex items-center gap-gutter-xs">
             <button
               type="button"
-              disabled={pageIdx <= 1}
+              disabled={safePage <= 1}
               onClick={() => setPageIdx((p) => Math.max(1, p - 1))}
               className={`px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-md ${
-                pageIdx <= 1
+                safePage <= 1
                   ? 'bg-light-surface-variant text-light-on-surface-variant cursor-not-allowed'
                   : 'bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'
               }`}
@@ -736,8 +781,13 @@ export const ContractsListPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setPageIdx((p) => Math.min(55, p + 1))}
-              className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md"
+              disabled={safePage >= totalPages}
+              onClick={() => setPageIdx((p) => Math.min(totalPages, p + 1))}
+              className={`px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-md ${
+                safePage >= totalPages
+                  ? 'bg-light-surface-variant text-light-on-surface-variant cursor-not-allowed'
+                  : 'bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'
+              }`}
             >
               Suivant
             </button>

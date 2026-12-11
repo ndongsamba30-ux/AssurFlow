@@ -1,4 +1,4 @@
-import { Contract, ContractType, InsuranceTypeItem } from '../types';
+import { Contract, ContractStatus, ContractType, InsuranceTypeItem, RenewalStatus } from '../types';
 
 /**
  * Taux de commission de référence communiqués par Inclusive Guarantee Sénégal.
@@ -12,6 +12,47 @@ export const IG_REFERENCE_COMMISSION_RATES: Record<string, number> = {
   'Multirisque pro': 20,
   'Responsabilité civile': 20,
 };
+
+function parseFrDateUtc(raw: string): Date | null {
+  const match = raw.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+export function computeDaysRemaining(
+  endDateStr: string,
+  refDateStr = '02/12/2026'
+): number {
+  const endDt = parseFrDateUtc(endDateStr);
+  const refDt = parseFrDateUtc(refDateStr);
+  if (!endDt || !refDt) return 365;
+  return Math.round((endDt.getTime() - refDt.getTime()) / 86400000);
+}
+
+export function resolveContractStatus(
+  endDateStr: string,
+  currentStatus?: ContractStatus,
+  renewalStatus?: RenewalStatus,
+  refDateStr = '02/12/2026'
+): ContractStatus {
+  if (currentStatus === 'Suspendu') return 'Suspendu';
+  const days = computeDaysRemaining(endDateStr, refDateStr);
+  if (days < 0) return 'Expiré';
+  if (days <= 30 && renewalStatus !== 'Renouvelé') return 'À renouveler';
+  return 'Actif';
+}
 
 export function getReferenceCommissionRate(
   type: ContractType,

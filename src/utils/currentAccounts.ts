@@ -6,7 +6,6 @@ import {
   CurrentAccount,
   CurrentAccountOperation,
   InsuranceCompanyItem,
-  InsurerStatementLine,
   SettledContractAllocation,
 } from '../types';
 import {
@@ -960,7 +959,6 @@ export function ensureCurrentAccountsForContracts(
       year: '2026',
       closingDate: '31/12/2026',
       status: 'À jour',
-      reconciliationStatus: 'Rapproché',
       lastUpdated: todayStr,
       statementReceivedDate: '—',
       companyRepresentative: 'Interlocuteur compagnie',
@@ -1074,26 +1072,6 @@ export function aggregateByRubrique(
       direction: diff > 0 ? 'C' : diff < 0 ? 'D' : 'N',
     };
   });
-}
-
-export function computeStatementTotals(lines: InsurerStatementLine[]): {
-  totalDebit: number;
-  totalCredit: number;
-  netAbs: number;
-  signedCreditMinusDebit: number;
-  direction: 'C' | 'D' | 'N';
-} {
-  const totalDebit = lines.reduce((sum, l) => sum + l.debitFcfa, 0);
-  const totalCredit = lines.reduce((sum, l) => sum + l.creditFcfa, 0);
-  const signedCreditMinusDebit = totalCredit - totalDebit;
-  return {
-    totalDebit,
-    totalCredit,
-    netAbs: Math.abs(signedCreditMinusDebit),
-    signedCreditMinusDebit,
-    direction:
-      signedCreditMinusDebit > 0 ? 'C' : signedCreditMinusDebit < 0 ? 'D' : 'N',
-  };
 }
 
 export function downloadCsvFile(filename: string, rows: string[][]): void {

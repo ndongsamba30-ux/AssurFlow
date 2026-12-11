@@ -8,6 +8,7 @@ type ClaimTab = 'infos' | 'docs' | 'hist' | 'suivi';
 export const ClaimDetailPage: React.FC = () => {
   const {
     claims,
+    contracts,
     documents,
     navParams,
     navigate,
@@ -18,6 +19,11 @@ export const ClaimDetailPage: React.FC = () => {
 
   const claim = claims.find((c) => c.id === navParams.claimId) ?? claims[0];
   const client = claim ? getClientById(claim.clientId) : undefined;
+  const linkedContract = claim
+    ? contracts.find(
+        (ct) => ct.reference.trim().toLowerCase() === claim.contractRef.trim().toLowerCase()
+      )
+    : undefined;
   const claimDocs = claim
     ? documents.filter(
         (d) =>
@@ -139,9 +145,19 @@ export const ClaimDetailPage: React.FC = () => {
             <span>· {claim.type}</span>
             <span>
               · Contrat{' '}
-              <span className="font-mono text-mono-md text-light-on-surface">
-                {claim.contractRef}
-              </span>
+              {linkedContract ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('contracts', { contractId: linkedContract.id })}
+                  className="font-mono text-mono-md text-light-primary hover:underline"
+                >
+                  {claim.contractRef}
+                </button>
+              ) : (
+                <span className="font-mono text-mono-md text-light-on-surface">
+                  {claim.contractRef}
+                </span>
+              )}
             </span>
             <span>· {claim.company}</span>
             <span className="tabular-nums">· Sinistre le {claim.incidentDate}</span>
@@ -258,7 +274,17 @@ export const ClaimDetailPage: React.FC = () => {
               <div className="px-4 py-3 flex items-center justify-between gap-4">
                 <dt className="font-label text-label-md text-light-on-surface-variant">Contrat</dt>
                 <dd className="font-mono text-mono-md text-light-on-surface">
-                  {claim.contractRef}
+                  {linkedContract ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate('contracts', { contractId: linkedContract.id })}
+                      className="text-light-primary hover:underline"
+                    >
+                      {claim.contractRef}
+                    </button>
+                  ) : (
+                    claim.contractRef
+                  )}
                 </dd>
               </div>
               <div className="px-4 py-3 flex items-center justify-between gap-4">

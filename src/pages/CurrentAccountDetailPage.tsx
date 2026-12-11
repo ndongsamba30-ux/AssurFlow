@@ -138,11 +138,11 @@ export const CurrentAccountDetailPage: React.FC = () => {
   const availableYears = useMemo(() => {
     const years = new Set<number>([2025, 2026, 2027]);
     contracts.forEach((ct) => {
-      const y = Number(ct.startDate.split('/')[2]);
+      const y = Number((ct.startDate ?? '').split('/')[2]);
       if (Number.isInteger(y) && y >= 2000) years.add(y);
     });
     currentAccountOperations.forEach((op) => {
-      const y = Number(op.date.split('/')[2]);
+      const y = Number((op.date ?? '').split('/')[2]);
       if (Number.isInteger(y) && y >= 2000) years.add(y);
     });
     return Array.from(years).sort((a, b) => a - b);
@@ -471,7 +471,25 @@ export const CurrentAccountDetailPage: React.FC = () => {
     setInlineDraft(null);
   };
 
-  if (!account || !consolidatedStatement) return null;
+  if (!account || !consolidatedStatement) {
+    return (
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center gap-3">
+        <p className="font-headline text-title-lg text-light-on-surface">
+          Aucun compte courant sélectionné
+        </p>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Sélectionnez une compagnie depuis la liste des comptes courants pour consulter son relevé.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('current-accounts')}
+          className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+        >
+          Retour aux comptes courants
+        </button>
+      </section>
+    );
+  }
 
   const handleExportPdf = () => {
     showToast(`Préparation de l'aperçu PDF pour ${account.company}...`);
@@ -595,7 +613,7 @@ export const CurrentAccountDetailPage: React.FC = () => {
           op.id !== editingOpId &&
           op.accountId === account.id &&
           op.rubrique === activeRowKey &&
-          op.pieceNumber.trim().toLowerCase() === cleanPiece.toLowerCase()
+          (op.pieceNumber ?? '').trim().toLowerCase() === cleanPiece.toLowerCase()
       );
       if (duplicatePieceOp) {
         setFormFeedback({
@@ -729,7 +747,7 @@ export const CurrentAccountDetailPage: React.FC = () => {
       (op) =>
         op.accountId === rectifyTarget.accountId &&
         op.rubrique === rectifyTarget.rubrique &&
-        op.pieceNumber.trim().toLowerCase() === normalizedRectPiece
+        (op.pieceNumber ?? '').trim().toLowerCase() === normalizedRectPiece
     );
     if (duplicateRect) {
       setRectError(
@@ -775,7 +793,7 @@ export const CurrentAccountDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <span className="font-label text-label-md text-light-on-surface">
-                COMPAGNIE : <strong>{account.company.toUpperCase()}</strong>
+                COMPAGNIE : <strong>{(account.company ?? '').toUpperCase()}</strong>
               </span>
               <span className="font-mono text-mono-md text-light-on-surface-variant">
                 ({account.accountNumber})
@@ -789,7 +807,7 @@ export const CurrentAccountDetailPage: React.FC = () => {
 
           <div className="text-center border-t border-light-outline-variant pt-3">
             <h2 className="font-headline text-title-lg text-light-on-surface tracking-wide">
-              COMPTE COURANT ASSURANCE {account.company.toUpperCase()}
+              COMPTE COURANT ASSURANCE {(account.company ?? '').toUpperCase()}
             </h2>
             <p className="font-label text-label-lg text-light-primary mt-0.5 tabular-nums">
               {headerPeriodText}
@@ -1368,8 +1386,8 @@ export const CurrentAccountDetailPage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             {[
-              ...consolidatedStatement.rows[2].incompleteContracts,
-              ...consolidatedStatement.rows[3].incompleteContracts,
+              ...(consolidatedStatement.rows[2]?.incompleteContracts ?? []),
+              ...(consolidatedStatement.rows[3]?.incompleteContracts ?? []),
               ...consolidatedStatement.unqualifiedContracts,
             ].map((item) => (
               <button
